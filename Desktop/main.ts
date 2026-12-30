@@ -37,7 +37,7 @@ else {
     ipcMain.handle('update', (_e, a: 'check' | 'download' | 'install') => updater.run(a)); ipcMain.handle('update-state', () => updater.state);
     log(`start ${app.getVersion()} ${process.platform}`);
     if (UPDATE_TEST) { // CI only: exercise check → download → install without any UI
-      const note = (m: string): void => appendFileSync(UPDATE_TEST, `${app.getVersion()} ${m}\n`); const st = (): string => updater.state.state; note('running'); await updater.run('check'); note(JSON.stringify(updater.state)); if (st() === 'available') { await updater.run('download'); note(st()); if (st() === 'ready') { await updater.run('install'); return; } } app.quit(); return;
+      const note = (m: string): void => appendFileSync(UPDATE_TEST, `${app.getVersion()} ${m}\n`); const st = (): string => updater.state.state; note('running'); await updater.run('check'); note(JSON.stringify(updater.state)); if (st() === 'available') { await updater.run('download'); note(st()); if (st() === 'ready') { note('installing'); await updater.installForTest(); return; } } app.quit(); return;
     }
     gameWin = make('Game'); gameWin.on('closed', () => { gameWin = null; app.quit(); });
     if (SMOKE) { const r = await Promise.race([server.smoke, new Promise((res) => setTimeout(() => res({ checks: { timeout: false } }), 14 * 60e3))]) as { checks: Record<string, boolean> }; writeFileSync(SMOKE, JSON.stringify({ version: app.getVersion(), platform: process.platform, ...r }, null, 2)); await shutdown(); app.exit(Object.values(r.checks).every(Boolean) ? 0 : 1); return; }

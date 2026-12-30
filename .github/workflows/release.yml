@@ -58,3 +58,30 @@ jobs:
           $notes = "Bản cài đặt Windows 10/11 64-bit. Tải BusTripVietnam3D-Setup.exe rồi chạy. Ứng dụng tự kiểm tra cập nhật từ trang Releases này."
           gh release create "v$v" --target $env:GITHUB_SHA --title "BUS TRIP VIETNAM 3D $v" --notes $notes "release/BusTripVietnam3D-Setup-$v.exe" "release/BusTripVietnam3D-Setup-$v.exe.blockmap" release/latest.yml release/BusTripVietnam3D-Setup.exe
           exit $LASTEXITCODE
+
+  update-test:
+    # Installs the previous release, lets it update itself from GitHub Releases, then checks the installed version.
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Update previous release to the current one through the app
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $v = (Get-Content package.json | ConvertFrom-Json).version
+          $prev = gh release list --limit 20 --json tagName --jq '.[].tagName' | Where-Object { $_ -ne "v$v" } | Select-Object -First 1
+          if (!$prev) { Write-Host 'No earlier release yet: nothing to update from'; exit 0 }
+          gh release view "v$v" *> $null; if ($LASTEXITCODE -ne 0) { throw "v$v is not released" }
+          gh release download $prev --pattern 'BusTripVietnam3D-Setup-*.exe' --dir old
+          Start-Process (Get-ChildItem old/*.exe | Select -First 1).FullName -ArgumentList '/S' -Wait
+          $exe = (Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter 'BUS TRIP VIETNAM 3D.exe' | Select -First 1).FullName
+          Write-Host "Installed $prev at $exe, version $((Get-Item $exe).VersionInfo.ProductVersion)"
+          $p = Start-Process $exe -ArgumentList "--update-test=$PWD/update.log","--user-data=$PWD/profile" -PassThru
+          if (!$p.WaitForExit(600000)) { $p.Kill(); throw 'Update test timed out' }
+          Get-Content update.log
+          for ($i = 0; $i -lt 60; $i++) { Start-Sleep 5; $now = (Get-Item $exe).VersionInfo.ProductVersion; if ($now -eq $v) { Write-Host "Updated $prev -> $now through the in-app updater"; exit 0 } }
+          Get-Content profile/app.log -ErrorAction SilentlyContinue
+          throw "Installed version is $now, expected $v"

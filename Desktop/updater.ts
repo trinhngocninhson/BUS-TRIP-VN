@@ -10,6 +10,8 @@ export class Updater {
     u.on('error', (e) => { this.log(`update: ${e.message}`); this.set({ state: 'error', message: /net::|ENOTFOUND|ETIMEDOUT|ECONN/.test(e.message) ? 'Không kết nối được GitHub' : /404|latest\.yml/.test(e.message) ? 'Chưa có bản phát hành trên GitHub' : 'Không cập nhật được, hãy thử lại' }); });
   }
   private set(s: UpdateState): void { this.state = s; this.onState(s); }
+  /** CI update test: install silently without relaunching the app. */
+  async installForTest(): Promise<void> { await this.beforeInstall(); electronUpdater.autoUpdater.quitAndInstall(true, false); }
   async run(a: 'check' | 'download' | 'install'): Promise<void> {
     if (this.state.state === 'unsupported') throw new Error('Tự cập nhật chỉ có ở bản cài đặt Windows'); const u = electronUpdater.autoUpdater;
     if (a === 'install') { if (this.state.state !== 'ready') throw new Error('Chưa tải xong bản cập nhật'); await this.beforeInstall(); u.quitAndInstall(true, true); return; }
