@@ -1,5 +1,12 @@
 # Thay đổi
 
+## 1.0.12 – 30/12/2026
+- **Quán trà đá – cốc trà đá đúng chỗ**: mỗi người có một cốc thủy tinh (trà, đá viên) đặt trên bàn trước mặt.
+  - Thỉnh thoảng (mỗi 7–21 giây, không trùng lúc đang kể chuyện), người đó cúi người với tay cầm cốc, đưa lên miệng, ngửa đầu nhấp một ngụm rồi đặt cốc về chỗ cũ.
+  - Ghế kê sát bàn hơn cho vừa tầm tay.
+  - Trước đây cốc gắn cứng vào cẳng tay nên bị nằm ngang và lơ lửng.
+- Dây chuyền vàng đeo trên ngực, không xoay lệch theo cổ khi quay đầu nữa. Đầu trọc dùng đúng màu da của từng người.
+
 ## 1.0.11 – 30/12/2026
 - **Nút "Về bến (reset chuyến)"** trong Bảng điều khiển → Điều khiển chuyến. Nhấn nút (có hỏi xác nhận) thì:
   - Chuyến đang chạy bị huỷ dù xe đang ở đâu (trên đường hay ở chùa).

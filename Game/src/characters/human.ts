@@ -5,7 +5,7 @@ import { clamp, rng } from '../world/noise.ts';
 
 export type Role = 'passenger' | 'driver' | 'conductor';
 export type Pose = 'sit' | 'recline' | 'stand' | 'walk' | 'drive';
-export type Gesture = 'none' | 'wave' | 'phone' | 'look' | 'talk' | 'clap' | 'photo' | 'pray' | 'pose';
+export type Gesture = 'none' | 'wave' | 'phone' | 'look' | 'talk' | 'clap' | 'photo' | 'pray' | 'pose' | 'drink';
 const BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'armL', 'foreL', 'armR', 'foreR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR'] as const;
 export type Bone = (typeof BONES)[number];
 const REST: Record<Bone, [Bone | null, number, number, number]> = { hips: [null, 0, 0.93, 0], spine: ['hips', 0, 0.12, 0], chest: ['spine', 0, 0.2, 0], neck: ['chest', 0, 0.23, 0], head: ['neck', 0, 0.09, 0], armL: ['chest', -0.185, 0.16, 0], foreL: ['armL', -0.015, -0.28, 0], armR: ['chest', 0.185, 0.16, 0], foreR: ['armR', 0.015, -0.28, 0], legL: ['hips', -0.09, -0.04, 0], shinL: ['legL', 0, -0.42, 0], footL: ['shinL', 0, -0.41, 0], legR: ['hips', 0.09, -0.04, 0], shinR: ['legR', 0, -0.42, 0], footR: ['shinR', 0, -0.41, 0] };
@@ -25,7 +25,7 @@ function rigid(g: THREE.BufferGeometry, c: THREE.Color, b: Bone, m?: THREE.Matri
 const M = (x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1): THREE.Matrix4 => new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
 
 /** One skinned mesh (one draw call) per person: modest contemporary clothing, stable look derived from the profile seed. */
-function build(seed: number, role: Role): { geo: THREE.BufferGeometry; scale: number; fem: boolean } {
+function build(seed: number, role: Role): { geo: THREE.BufferGeometry; scale: number; fem: boolean; skin: THREE.Color } {
   const r = rng(seed), pick = <T,>(a: readonly T[]): T => a[Math.floor(r() * a.length)]!, col = (s: string): THREE.Color => new THREE.Color(s), fem = role === 'passenger' && r() < 0.5;
   const skin = col(pick(['#c58e68', '#d3a07a', '#b57d58', '#deb08c', '#a96f4c'])), hair = col(pick(['#16110e', '#1d1613', '#2b1d15', '#3a281b'])), top = role === 'driver' ? col('#dfe6ec') : role === 'conductor' ? col('#1f4e86') : col(pick(['#8a2f35', '#2c5a77', '#e3dccb', '#50663f', '#c98a3a', '#6d5a7d', '#2d3036', '#b8c4c9', '#a8543c', '#3d7d78']));
   const pants = role !== 'passenger' ? col('#22272e') : col(pick(['#2b3442', '#3d3a36', '#5a5148', '#1f2226', '#46566b', '#77695a'])), shoe = col(pick(['#1d1b1a', '#e5e2dc', '#59412e'])), longSleeve = r() < 0.45, sh = fem ? 0.92 : 1, hip = fem ? 1.05 : 0.98, fat = 0.94 + r() * 0.2, G: THREE.BufferGeometry[] = [], dk = top.clone().multiplyScalar(0.82), black = col('#120f0e');
@@ -57,19 +57,21 @@ function build(seed: number, role: Role): { geo: THREE.BufferGeometry; scale: nu
   else if (r() < 0.16) G.push(rigid(new THREE.ConeGeometry(0.21, 0.15, 28, 1, true), col('#dcc894'), 'head', M(0, hy + 0.14, 0.005)));
   else if (r() < 0.2) G.push(rigid(new THREE.TorusGeometry(0.017, 0.0022, 6, 16), black, 'head', M(-0.03, hy + 0.01, -0.096)), rigid(new THREE.TorusGeometry(0.017, 0.0022, 6, 16), black, 'head', M(0.03, hy + 0.01, -0.096)), rigid(new THREE.BoxGeometry(0.026, 0.003, 0.003), black, 'head', M(0, hy + 0.012, -0.099)));
   G.forEach((g) => { for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv', 'color', 'skinIndex', 'skinWeight'].includes(k)) g.deleteAttribute(k); });
-  const geo = mergeGeometries(G)!; G.forEach((g) => g.dispose()); return { geo, fem, scale: role !== 'passenger' ? 1.0 : fem ? 0.93 + r() * 0.05 : 0.97 + r() * 0.07 };
+  const geo = mergeGeometries(G)!; G.forEach((g) => g.dispose()); return { geo, fem, skin, scale: role !== 'passenger' ? 1.0 : fem ? 0.93 + r() * 0.05 : 0.97 + r() * 0.07 };
 }
 export class Human {
   readonly root = new THREE.Group(); private b = {} as Record<Bone, THREE.Bone>; private geo: THREE.BufferGeometry; private skel: THREE.Skeleton;
-  pose: Pose = 'stand'; gesture: Gesture = 'none'; private phase: number; private t = 0; walkSpeed = 1.2; steer = 0; readonly scale: number; readonly fem: boolean; /** Head turn toward the camera while posing (radians, body-relative). */ faceYaw = 0; private cur: Record<string, [number, number, number]> = {}; private hipY = 0.93;
+  pose: Pose = 'stand'; gesture: Gesture = 'none'; private phase: number; private t = 0; walkSpeed = 1.2; steer = 0; readonly scale: number; readonly fem: boolean; /** Skin colour, for props that must match it (e.g. a shaved head). */ readonly skin: THREE.Color; /** 'drink' gesture progress 0..1: reach for the cup, lift it to the mouth, sip, put it back. */ drink = 0; /** Head turn toward the camera while posing (radians, body-relative). */ faceYaw = 0; private cur: Record<string, [number, number, number]> = {}; private hipY = 0.93;
   constructor(seed: number, role: Role = 'passenger') {
     if (!mat) { mat = std(TEX.fabric(), { vertexColors: true, repeat: [3, 6], normal: 0.25, rough: 0.8 }); mat.map = null; lib.shared.add(mat); }
-    const { geo, scale, fem } = build(seed, role); this.geo = geo; this.scale = scale; this.fem = fem; this.phase = (seed % 1000) / 100;
+    const { geo, scale, fem, skin } = build(seed, role); this.geo = geo; this.scale = scale; this.fem = fem; this.skin = skin; this.phase = (seed % 1000) / 100;
     const list = BONES.map((n) => { const x = new THREE.Bone(); const [par, bx, by, bz] = REST[n]; x.position.set(bx, by, bz); this.b[n] = x; if (par) this.b[par].add(x); return x; });
     const m = new THREE.SkinnedMesh(geo, mat); m.add(this.b.hips); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; this.skel = new THREE.Skeleton(list); m.updateMatrixWorld(true); m.bind(this.skel); this.root.add(m); this.root.scale.setScalar(scale);
   }
   /** Attach a rigid prop (hat, glasses, chain, cup) to a bone; positions are relative to that bone at rest. */
   attach(bone: Bone, obj: THREE.Object3D): void { this.b[bone].add(obj); }
+  /** World position of the right palm (where a held cup sits). */
+  palm(out: THREE.Vector3): THREE.Vector3 { this.root.updateMatrixWorld(true); return this.b.foreR.localToWorld(out.set(0.01, -0.3, -0.02)); }
   /** Seat reference height so that thighs rest on the cushion. */
   update(dt: number): void {
     this.t += dt; const T = this.t + this.phase, s = Math.sin, o: Record<string, [number, number, number]> = {}, breathe = s(T * 1.5) * 0.012, sit = this.pose === 'sit' || this.pose === 'drive'; let hy = 0.93;
@@ -96,6 +98,12 @@ export class Human {
           set('armL', 0.62, 0, -0.04); set('armR', 0.7, 0, 0.04); set('foreL', 0.2, 0.25, 2.15); set('foreR', 0.3, -0.25, -2.15);
           set('legL', 0, 0, -0.17); set('legR', 0, 0, 0.17); set('footL', 0, 0, 0.17); set('footR', 0, 0, -0.17); hy = 0.915; set('chest', -0.03 + breathe); set('neck', 0, fy * 0.4); set('head', 0.08, fy * 0.6);
         } break; }
+      case 'drink': { // seated sip: rest → reach to the table → cup to the mouth → sip → back down → rest
+        const d = this.drink, sm = (a: number, b: number): number => { const x = clamp((d - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
+        const reach = sm(0, 0.2) - sm(0.9, 1), up = sm(0.25, 0.45) - sm(0.65, 0.85), sip = sm(0.45, 0.52) - sm(0.6, 0.66), L = (a: number, b: number, t: number): number => a + (b - a) * t;
+        // rest (arm 0.5, forearm 1.0) → reach: lean forward, arm out, palm at table height ~0.6 m ahead → cup at the lips
+        const lean = reach * (1 - up), ax = L(L(0.5, 1.2, reach), 1.2, up), fx = L(L(1.0, 0.4, reach), 1.9, up), fy = L(L(-0.45, -0.05, reach), 0.4, up), az = L(L(0.1, 0.03, reach), -0.9, up);
+        set('armR', ax, 0, az); set('foreR', fx, fy); set('spine', 0.06 + breathe - lean * 0.66); set('neck', 0.08 + lean * 0.25); set('head', lean * 0.15 + sip * 0.28, 0); break; }
       case 'pray': set('armL', 0.62, 0, 0.1); set('armR', 0.62, 0, -0.1); set('foreL', 1.75, -0.62); set('foreR', 1.75, 0.62); set('head', -0.28); break;
     }
     const k = 1 - Math.exp(-dt * 9); this.hipY += (hy - this.hipY) * k; this.b.hips.position.y = this.hipY;
