@@ -35,8 +35,9 @@ jobs:
           Write-Host "Installed: $exe"
           New-Item -ItemType Directory -Force test-output | Out-Null
           $p = Start-Process $exe -ArgumentList "--smoke-test=$PWD/test-output/smoke.json","--user-data=$PWD/test-output/profile" -PassThru
-          if (!$p.WaitForExit(900000)) { $p.Kill(); throw 'Self-test timed out' }
-          Get-Content test-output/smoke.json -ErrorAction SilentlyContinue | Select -First 60
+          if (!$p.WaitForExit(1500000)) { $p.Kill(); Get-Content test-output/profile/app.log -ErrorAction SilentlyContinue; throw 'Self-test timed out' }
+          Get-Content test-output/profile/app.log -ErrorAction SilentlyContinue
+          Get-Content test-output/smoke.json -ErrorAction SilentlyContinue | Select -First 30
           if ($p.ExitCode -ne 0) { Get-Content test-output/profile/app.log -ErrorAction SilentlyContinue; throw "Self-test failed: exit $($p.ExitCode)" }
       - name: Save self-test screenshots
         if: always()

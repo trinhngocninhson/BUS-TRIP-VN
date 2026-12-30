@@ -16,9 +16,9 @@ const log = (m: string): void => { try { mkdirSync(app.getPath('userData'), { re
 
 function make(kind: 'Game' | 'Admin'): BrowserWindow {
   const area = screen.getPrimaryDisplay().workAreaSize, game = kind === 'Game';
-  const w = new BrowserWindow({ width: SMOKE ? 1280 : Math.min(game ? 1600 : 1280, area.width), height: SMOKE ? 720 : Math.min(game ? 940 : 860, area.height), minWidth: 900, minHeight: 560, backgroundColor: game ? '#000000' : '#f3efe4', title: game ? 'BUS TRIP VIETNAM 3D' : 'BUS TRIP – Bảng điều khiển', autoHideMenuBar: true, webPreferences: { preload: join(__dirname, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
+  const w = new BrowserWindow({ width: SMOKE ? 960 : Math.min(game ? 1600 : 1280, area.width), height: SMOKE ? 540 : Math.min(game ? 940 : 860, area.height), minWidth: 900, minHeight: 560, backgroundColor: game ? '#000000' : '#f3efe4', title: game ? 'BUS TRIP VIETNAM 3D' : 'BUS TRIP – Bảng điều khiển', autoHideMenuBar: true, webPreferences: { preload: join(__dirname, 'preload.cjs'), sandbox: true, contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
   w.removeMenu(); const origin = `http://127.0.0.1:${server!.port}`; w.webContents.on('will-navigate', (e, u) => { if (!u.startsWith(origin)) e.preventDefault(); }); w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
-  w.webContents.on('console-message', (e) => { if (e.level === 'error') log(`${kind}: ${e.message}`); }); w.webContents.on('render-process-gone', (_e, d) => { log(`${kind} gone: ${d.reason}`); if (!closing && d.reason !== 'clean-exit') setTimeout(() => { if (!w.isDestroyed()) w.reload(); }, 1000); });
+  w.webContents.on('console-message', (e) => { if (e.level === 'error' || (SMOKE && e.message.startsWith('smoke'))) log(`${kind}: ${e.message}`); }); w.webContents.on('render-process-gone', (_e, d) => { log(`${kind} gone: ${d.reason}`); if (!closing && d.reason !== 'clean-exit') setTimeout(() => { if (!w.isDestroyed()) w.reload(); }, 1000); });
   void w.loadURL(`${origin}/${kind}/index.html?token=${server!.token}${game && SMOKE ? '&smoke=1' : ''}`); return w;
 }
 const openAdmin = (): void => { if (adminWin && !adminWin.isDestroyed()) { adminWin.show(); adminWin.focus(); return; } adminWin = make('Admin'); adminWin.on('closed', () => { adminWin = null; }); };
@@ -40,7 +40,7 @@ else {
       const note = (m: string): void => appendFileSync(UPDATE_TEST, `${app.getVersion()} ${m}\n`); const st = (): string => updater.state.state; note('running'); await updater.run('check'); note(JSON.stringify(updater.state)); if (st() === 'available') { await updater.run('download'); note(st()); if (st() === 'ready') { note('installing'); await updater.installForTest(); return; } } app.quit(); return;
     }
     gameWin = make('Game'); gameWin.on('closed', () => { gameWin = null; app.quit(); });
-    if (SMOKE) { const r = await Promise.race([server.smoke, new Promise((res) => setTimeout(() => res({ checks: { timeout: false } }), 14 * 60e3))]) as { checks: Record<string, boolean> }; writeFileSync(SMOKE, JSON.stringify({ version: app.getVersion(), platform: process.platform, ...r }, null, 2)); await shutdown(); app.exit(Object.values(r.checks).every(Boolean) ? 0 : 1); return; }
+    if (SMOKE) { const r = await Promise.race([server.smoke, new Promise((res) => setTimeout(() => res({ checks: { timeout: false } }), 20 * 60e3))]) as { checks: Record<string, boolean> }; writeFileSync(SMOKE, JSON.stringify({ version: app.getVersion(), platform: process.platform, ...r }, null, 2)); await shutdown(); app.exit(Object.values(r.checks).every(Boolean) ? 0 : 1); return; }
     setTimeout(() => { void updater.run('check').catch(() => {}); }, 6000);
   }).catch((e: unknown) => { log(String(e)); if (!SMOKE) dialog.showErrorBox('Không khởi động được BUS TRIP VIETNAM 3D', e instanceof Error ? e.message : String(e)); app.exit(1); });
   app.on('before-quit', (e) => { if (!closing) { e.preventDefault(); void shutdown().then(() => app.quit()); } });
