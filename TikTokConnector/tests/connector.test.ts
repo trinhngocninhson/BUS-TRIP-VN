@@ -18,7 +18,7 @@ describe('queue', () => {
 describe('visible UI adapter', () => {
   it('accepts only TikTok live URLs', () => { expect(isLiveUrl('https://www.tiktok.com/@a.b/live')).toBe(true); expect(isLiveUrl('https://tiktok.com.evil.io/@a/live')).toBe(false); expect(isLiveUrl('http://www.tiktok.com/@a/live')).toBe(false); });
   it('TEST-018 reports state truthfully and emits labelled comments', async () => {
-    const a = new VisibleUiAdapter(port([{ rows: [], matched: 0, broken: 0, verify: false }, { rows: [{ name: 'An', text: 'LÊN XE', avatar: null }], matched: 1, broken: 0, verify: false }, { rows: [], matched: 1, broken: 0, verify: false }]), () => sel, 5);
+    const a = new VisibleUiAdapter(port([{ rows: [], matched: 0, broken: 0, verify: false }, { rows: [{ name: 'An', text: 'LÊN XE', avatar: null, handle: null }], matched: 1, broken: 0, verify: false }, { rows: [], matched: 1, broken: 0, verify: false }]), () => sel, 5);
     const st: string[] = [], es: LiveEvent[] = []; a.onStatus = (s) => st.push(s); a.onEvent = (e) => es.push(e);
     await a.connect('https://www.tiktok.com/@a/live'); await wait(80); await a.disconnect();
     expect(st).toEqual(['CONNECTING', 'WAITING_FOR_CHAT', 'RECEIVING', 'DISCONNECTED']); expect(es).toHaveLength(1); expect(es[0]!.source).toBe('VISIBLE_UI_AUTOMATION');

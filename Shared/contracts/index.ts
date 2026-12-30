@@ -79,7 +79,7 @@ export interface EngineSnapshot {
 
 export type ServerMessage =
   | { type: 'snapshot'; data: Snapshot }
-  | { type: 'chat'; name: string; text: string; userId: number | null; source: EventSource }
+  | { type: 'chat'; name: string; text: string; userId: number | null; /** TikTok @ID when the chat row shows it. */ handle?: string | null; source: EventSource }
   | { type: 'toast'; text: string; level: 'info' | 'good' | 'warn' }
   | { type: 'gift'; name: string; gift: string; count: number; source: EventSource }
   | { type: 'command'; name: GameCommand; args?: Record<string, unknown> };

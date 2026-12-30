@@ -10,7 +10,7 @@ import type { Db } from '../database/db.ts';
 import { ACHIEVEMENTS, DEFAULT_SETTINGS, EVENT_TEMPLATES, MISSIONS, QUIZ, type MissionTrigger } from './content.ts';
 
 interface TripRow { id: number; name: string; route_id: string; vehicle_id: string; vip_seats: number; status: TripStatus; paused: number; boarding_open: number; emergency: number; visit_ends_at: number | null; visit_left: number | null; stop_index: number; checkpoint: string | null }
-interface UserRow { id: number; display_name: string; reliability: string }
+interface UserRow { id: number; display_name: string; reliability: string; source_uid: string }
 export type JoinResult = 'SEATED' | 'ALREADY' | 'NEED_GIFT' | 'WAITLIST' | 'CLOSED';
 const JOIN_TEXT: Record<JoinResult, string> = {
   SEATED: 'đã có ghế', ALREADY: 'đã ở trên xe', NEED_GIFT: 'chưa đủ điều kiện quà tặng cho ghế cao cấp', WAITLIST: 'vào danh sách chờ (hết ghế)', CLOSED: 'chưa thể lên xe lúc này',
@@ -154,7 +154,7 @@ export class Engine {
     const name = ev.actor.name.trim().slice(0, 40) || 'Khách';
     this.db.run('INSERT INTO users(source,source_uid,display_name,reliability,created_at,last_seen) VALUES(?,?,?,?,?,?) ON CONFLICT(source,source_uid) DO UPDATE SET display_name=excluded.display_name,last_seen=excluded.last_seen',
       ev.source, uid, name, ev.actor.id ? ev.reliability : 'LOW', this.now(), this.now());
-    const u = this.db.get<UserRow>('SELECT id,display_name,reliability FROM users WHERE source=? AND source_uid=?', ev.source, uid)!;
+    const u = this.db.get<UserRow>('SELECT id,display_name,reliability,source_uid FROM users WHERE source=? AND source_uid=?', ev.source, uid)!;
     this.db.run('INSERT OR IGNORE INTO passenger_profiles(user_id,seed) VALUES(?,?)', u.id, randomInt(1, 2 ** 31));
     return u;
   }
@@ -269,7 +269,7 @@ export class Engine {
     if (quiz) result = quiz;
     this.db.run('INSERT OR IGNORE INTO comments(event_id,trip_id,user_id,text,source,command,result,created_at) VALUES(?,?,?,?,?,?,?,?)', ev.id, t.id, u.id, text, ev.source, cmd?.name ?? null, result || null, this.now());
     this.progress('comment', ev.id);
-    this.onMessage({ type: 'chat', name: u.display_name, text, userId: u.id, source: ev.source });
+    this.onMessage({ type: 'chat', name: u.display_name, text, userId: u.id, handle: u.source_uid.startsWith('@') ? u.source_uid.slice(1) : null, source: ev.source });
     if (result) this.toast(`${u.display_name}: ${result}`);
     return result;
   }

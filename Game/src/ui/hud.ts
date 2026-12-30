@@ -24,7 +24,7 @@ export class Hud {
   tick(): void { const s = this.last; if (!s) return; const e = $('h-event'); e.replaceChildren(); if (s.event && this.on(s, 'events')) e.append(el('b', s.event.title), el('span', `${s.event.text} (${Math.max(0, Math.ceil((s.event.endsAt - Date.now()) / 1000))} giây)`)); }
   message(m: ServerMessage): void {
     if (m.type === 'toast') this.toast(m.text, m.level); if (m.type === 'gift' && this.last && this.on(this.last, 'gifts')) this.big(`${m.name} tặng ${m.gift} ×${m.count}${m.source === 'MANUAL' ? ' (chủ LIVE xác nhận)' : ''}`, 4);
-    if (m.type === 'chat') { const p = el('p'); p.append(el('b', m.name), m.text); const c = $('h-chat'); c.append(p); while (c.childElementCount > 6) c.firstElementChild!.remove(); setTimeout(() => p.remove(), 15000); }
+    if (m.type === 'chat') { const p = el('p'), id = m.handle ? `@${m.handle}` : m.userId != null ? `ID ${m.userId}` : ''; p.append(el('b', m.name), el('i', id ? ` (${id}):` : ':'), ' ' + m.text); const c = $('h-chat'); c.append(p); while (c.childElementCount > 6) c.firstElementChild!.remove(); setTimeout(() => p.remove(), 15000); }
   }
   toast(t: string, level = 'info'): void { const p = el('p', t, level), c = $('toasts'); c.append(p); while (c.childElementCount > 3) c.firstElementChild!.remove(); setTimeout(() => p.remove(), 4000); }
   big(t: string, sec = 4): void { $('big').textContent = t; if (this.bigT) clearTimeout(this.bigT); this.bigT = setTimeout(() => { $('big').textContent = ''; }, sec * 1000); }

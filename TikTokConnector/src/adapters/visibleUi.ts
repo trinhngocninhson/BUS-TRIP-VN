@@ -1,7 +1,7 @@
 import type { ConnectorState, LiveEvent, Settings } from '../../../Shared/contracts/index.ts';
 import type { LiveAdapter } from '../adapter.ts';
 
-export interface VisibleRow { name: string; text: string; avatar: string | null }
+export interface VisibleRow { name: string; text: string; avatar: string | null; handle: string | null }
 export interface ScanResult { rows: VisibleRow[]; matched: number; broken: number; verify: boolean }
 /** Minimal browser surface; Desktop provides a real, visible Electron window the host signs in to by hand. */
 export interface BrowserPort {
@@ -15,14 +15,21 @@ export function scanScript(sel: Settings['selectors']): string {
   return `(() => {
     const S = globalThis.__busTripSeen ??= { map: new WeakMap(), first: true };
     const out = { rows: [], matched: 0, broken: 0, verify: !!document.querySelector('[class*="captcha" i],[id*="captcha" i]') };
+    // A selector list is tried in the order written (querySelector would return whichever element comes first in the page).
+    const pick = (row, list) => { for (const s of list.split(/,(?![^\\[]*\\])/)) { const e = row.querySelector(s.trim()); if (e) return e; } return null; };
+    // Text of an element with a space between separate pieces (badges, name and message are separate nodes on TikTok).
+    const words = (e) => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), out = []; let x; while ((x = w.nextNode())) { const v = x.nodeValue.trim(); if (v) out.push(v); } return out.join(' ').replace(/\\s+/g, ' ').trim(); };
+    const BADGE = /^(Host|Chủ phòng|Người tổ chức|Moderator|Mod|Quản trị viên|Người kiểm duyệt|Top \\d+)\\s+/i;
     for (const row of document.querySelectorAll(${JSON.stringify(sel.row)})) {
-      const n = row.querySelector(${JSON.stringify(sel.name)}), t = row.querySelector(${JSON.stringify(sel.text)});
+      const n = pick(row, ${JSON.stringify(sel.name)}), t = pick(row, ${JSON.stringify(sel.text)});
       if (!n || !t) { out.broken++; continue; }
       out.matched++;
-      const name = n.textContent.trim(), text = t.textContent.trim(), key = name + '\\n' + text;
+      const name = words(n); let text = t.contains(n) ? words(t).replace(name, ' ').trim() : words(t);
+      for (let i = 0; i < 4 && BADGE.test(text + ' '); i++) text = (text + ' ').replace(BADGE, '').trim();
+      const href = row.querySelector('a[href*="/@"]')?.getAttribute('href') ?? '', handle = (href.match(/\\/@([\\w.]{2,24})/) ?? [])[1] ?? null, key = name + '\\n' + text;
       if (S.map.get(row) === key) continue;
       S.map.set(row, key);
-      if (!S.first && name && text) out.rows.push({ name, text, avatar: row.querySelector('img')?.src ?? null });
+      if (!S.first && name && text) out.rows.push({ name, text, avatar: row.querySelector('img')?.src ?? null, handle });
     }
     if (out.matched) S.first = false;
     return out;
@@ -71,7 +78,7 @@ export class VisibleUiAdapter implements LiveAdapter {
           if (++broken >= 5) { this.stop(); this.onStatus('PARSER_ERROR', 'Giao diện TikTok đã thay đổi – đã dừng đọc để tránh sai dữ liệu. Cập nhật selector trong Admin hoặc dùng chế độ thủ công.'); return; }
         } else broken = 0;
         if (r.matched && !rec) { rec = true; this.onStatus('RECEIVING', 'Đang đọc bình luận hiển thị trên trang LIVE'); }
-        for (const x of r.rows) this.onEvent({ v: 1, id: `ui:${this.session}:${this.seq++}`, kind: 'comment', source: 'VISIBLE_UI_AUTOMATION', reliability: 'LOW', timestamp: Date.now(), actor: { name: x.name, ...(x.avatar ? { avatarUrl: x.avatar } : {}) }, text: x.text.slice(0, 500) });
+        for (const x of r.rows) this.onEvent({ v: 1, id: `ui:${this.session}:${this.seq++}`, kind: 'comment', source: 'VISIBLE_UI_AUTOMATION', reliability: 'LOW', timestamp: Date.now(), actor: { name: x.name, ...(x.handle ? { id: '@' + x.handle } : {}), ...(x.avatar ? { avatarUrl: x.avatar } : {}) }, text: x.text.slice(0, 500) });
       } catch { if (run !== this.run) return; }
       this.loop(run, broken, rec);
     }, this.intervalMs);

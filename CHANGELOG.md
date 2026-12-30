@@ -1,5 +1,12 @@
 # Thay đổi
 
+## 1.0.9 – 30/12/2026
+- **Dòng chat dễ đọc hơn**: mỗi dòng ghi *Tên* (vàng), sau đó là ID người xem trong ngoặc, dấu ":" rồi đến nội dung, ví dụ *Mai Anh (@mai_anh.99): lên xe*. Nếu khung chat TikTok có hiện @ID thì dùng @ID; nếu không thì dùng số ID của người xem trong game. Các dòng cách nhau rõ hơn.
+- **Sửa lỗi đọc chat TikTok dính chữ** (ví dụ "Sống tích cực hơn đi bạnHostCHỤP ẢNH"):
+  - Bộ chọn chữ chat giờ được thử theo đúng thứ tự viết trong cài đặt, nên không còn bắt nhầm khung chứa cả tên và nhãn.
+  - Các phần chữ riêng được nối bằng dấu cách.
+  - Tên người gửi và nhãn "Host", "Moderator"… được bỏ khỏi nội dung.
+
 ## 1.0.8 – 30/12/2026
 - **Quán trà đá ở bến xe** (đầu sân phía tây, cạnh sảnh chờ):
   - Bàn gỗ thấp, 6 ghế nhựa xanh, ô đỏ, xe đẩy có biển "TRÀ ĐÁ", khay hướng dương.
