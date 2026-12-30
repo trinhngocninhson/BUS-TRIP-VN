@@ -1,5 +1,12 @@
 # Thay đổi
 
+## 1.0.8 – 30/12/2026
+- **Quán trà đá ở bến xe** (đầu sân phía tây, cạnh sảnh chờ):
+  - Bàn gỗ thấp, 6 ghế nhựa xanh, ô đỏ, xe đẩy có biển "TRÀ ĐÁ", khay hướng dương.
+  - 6 nhân vật hư cấu đang ngồi uống trà: Anh Tư Mũ Trắng, Chú Bảy Kính Đen, Anh Ba Dây Chuyền, Chú Sáu Xe Ôm, Anh Năm Trọc, Anh Hai Áo Hoa. Mỗi người có vẻ ngoài riêng (mũ, kính đen, dây chuyền vàng, đầu trọc) và cầm cốc trà đá.
+  - Họ lần lượt kể chuyện của mình trong bóng thoại (tên người nói ở trên), người khác nghe, uống trà, vỗ tay. Bóng thoại chỉ hiện khi đứng gần (dưới 30 m).
+  - Có điểm đọc "Quán trà đá".
+
 ## 1.0.7 – 30/12/2026
 - Alt+Tab (hoặc cửa sổ khác lấy tiêu điểm) không bật bảng *Vào xe / Tiếp tục* nữa. Bảng chỉ hiện khi nhấn **Esc**. Quay lại game thì bấm chuột vào màn hình để điều khiển tiếp.
 - **Chó bên đường**: to (cao vai khoảng 0,5–0,7 m), có thân, đầu, cổ, bốn chân hai khớp và đuôi chuyển động riêng. Có 7 kiểu lông: vàng mõm đen, trắng đốm đen tai dựng, trắng lông xù, đỏ cam lông dài, lưng đen kiểu becgie, vàng kiểu lab, lông xù đen nâu.

@@ -7,7 +7,7 @@ export type Role = 'passenger' | 'driver' | 'conductor';
 export type Pose = 'sit' | 'recline' | 'stand' | 'walk' | 'drive';
 export type Gesture = 'none' | 'wave' | 'phone' | 'look' | 'talk' | 'clap' | 'photo' | 'pray' | 'pose';
 const BONES = ['hips', 'spine', 'chest', 'neck', 'head', 'armL', 'foreL', 'armR', 'foreR', 'legL', 'shinL', 'footL', 'legR', 'shinR', 'footR'] as const;
-type Bone = (typeof BONES)[number];
+export type Bone = (typeof BONES)[number];
 const REST: Record<Bone, [Bone | null, number, number, number]> = { hips: [null, 0, 0.93, 0], spine: ['hips', 0, 0.12, 0], chest: ['spine', 0, 0.2, 0], neck: ['chest', 0, 0.23, 0], head: ['neck', 0, 0.09, 0], armL: ['chest', -0.185, 0.16, 0], foreL: ['armL', -0.015, -0.28, 0], armR: ['chest', 0.185, 0.16, 0], foreR: ['armR', 0.015, -0.28, 0], legL: ['hips', -0.09, -0.04, 0], shinL: ['legL', 0, -0.42, 0], footL: ['shinL', 0, -0.41, 0], legR: ['hips', 0.09, -0.04, 0], shinR: ['legR', 0, -0.42, 0], footR: ['shinR', 0, -0.41, 0] };
 const idx = (b: Bone): number => BONES.indexOf(b);
 interface Ring { y: number; rx: number; rz: number; x?: number; z?: number; c: THREE.Color; w: [Bone, number][] }
@@ -68,6 +68,8 @@ export class Human {
     const list = BONES.map((n) => { const x = new THREE.Bone(); const [par, bx, by, bz] = REST[n]; x.position.set(bx, by, bz); this.b[n] = x; if (par) this.b[par].add(x); return x; });
     const m = new THREE.SkinnedMesh(geo, mat); m.add(this.b.hips); m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; this.skel = new THREE.Skeleton(list); m.updateMatrixWorld(true); m.bind(this.skel); this.root.add(m); this.root.scale.setScalar(scale);
   }
+  /** Attach a rigid prop (hat, glasses, chain, cup) to a bone; positions are relative to that bone at rest. */
+  attach(bone: Bone, obj: THREE.Object3D): void { this.b[bone].add(obj); }
   /** Seat reference height so that thighs rest on the cushion. */
   update(dt: number): void {
     this.t += dt; const T = this.t + this.phase, s = Math.sin, o: Record<string, [number, number, number]> = {}, breathe = s(T * 1.5) * 0.012, sit = this.pose === 'sit' || this.pose === 'drive'; let hy = 0.93;

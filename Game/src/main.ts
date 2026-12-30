@@ -177,7 +177,7 @@ function step(dt: number): void {
   }
   const w0 = site(), g = (x: number, z: number, y: number): number | null => (w0 ? w0.groundAt(x, z, y) : road ? road.groundAt(x, z) : 0);
   const g2 = (x: number, z: number): boolean => { if (road && bus) { const d = Math.hypot(x - bus.group.position.x, z - bus.group.position.z); return d > 45; } if (parked) { const p = parked.group.worldToLocal(new THREE.Vector3(x, 0, z)); return Math.abs(p.x) < parked.halfW + 0.3 && Math.abs(p.z) < parked.def.length / 2 + 0.4; } return false; };
-  if (station) { station.update(dt); parked?.animate(dt, 0, 0, false, sky.night, clock); }
+  if (station) { station.update(dt, camera.position); parked?.animate(dt, 0, 0, false, sky.night, clock); }
   if (temple) { temple.update(dt); parked?.animate(dt, 0, 0, false, sky.night, clock); const end = s.trip.visitEndsAt; if (!gatherEnd && !testVisit && coord.state === 'DESTINATION_ACTIVE' && s.trip.status === 'exploring' && end && !halted && Date.now() > end) gather(); if (gatherEnd && !halted && Date.now() > gatherEnd && !coord.transitioning) { gatherEnd = 0; if (parked && player.pos.distanceTo(parked.group.position) < 11) net.send({ type: 'action', action: 'board_on_time' }); void coord.toRoad(); } }
   if (!menuOpen || FAST) player.update(dt, bus, g, g2);
 }
@@ -222,4 +222,4 @@ async function smoke(): Promise<void> {
   const u = new URL(location.href); u.searchParams.delete('preflight'); history.replaceState(null, '', u.toString());
   hud.big(ok ? 'Kiểm tra trước khi LIVE: ĐẠT. Xem chi tiết trong Bảng điều khiển.' : 'Kiểm tra trước khi LIVE: CÓ LỖI. Xem chi tiết trong Bảng điều khiển.', 10); menu(true);
 }
-if (DEV) Object.assign(window, { G: { get driver() { return driver; }, get dogs() { return dogs; }, get bus() { return bus; }, get temple() { return temple; }, get road() { return road; }, player, camera, coord, net, pax, renderer, sky, gather, setSim: (n: number) => { simSpeed = n; }, view: (x: number, y: number, z: number, yaw: number, p: number) => { player.setMode('free', camera); player.free.set(x, y, z); player.yaw = yaw; player.pitch = p; } } });
+if (DEV) Object.assign(window, { G: { get driver() { return driver; }, get dogs() { return dogs; }, get bus() { return bus; }, get temple() { return temple; }, get station() { return station; }, goStation: () => { destKind = 'station'; void coord.toDestination(stationName()); }, get road() { return road; }, player, camera, coord, net, pax, renderer, sky, gather, setSim: (n: number) => { simSpeed = n; }, view: (x: number, y: number, z: number, yaw: number, p: number) => { player.setMode('free', camera); player.free.set(x, y, z); player.yaw = yaw; player.pitch = p; } } });
