@@ -32,5 +32,7 @@ Ngày 30/12/2026. PASS = đã chạy và có bằng chứng; NOT RUN = chưa ch�
 
 Ảnh chụp từ bài tự kiểm tra trên Windows được lưu trong artifact `self-test` của mỗi lần chạy GitHub Actions.
 
-## CI
-(cập nhật sau khi chạy)
+## CI (GitHub Actions, windows-latest, không có GPU – dựng hình bằng SwiftShader)
+
+- [Lần chạy 52784471089](https://github.com/trinhngocninhson/BUS-TRIP-VN/actions/runs/52784471089), bản 1.0.0: typecheck, 31 unit test, build, đóng gói NSIS **PASS**; cài im lặng vào `%LOCALAPPDATA%\Programs\bus-trip-vietnam-3d`, chạy bài tự kiểm tra trên bản đã cài: **15/15 mục PASS** (platform win32, ~7 phút); tạo [Release v1.0.0](https://github.com/trinhngocninhson/BUS-TRIP-VN/releases/tag/v1.0.0) với `BusTripVietnam3D-Setup-1.0.0.exe`, `.blockmap`, `latest.yml` **PASS** (TEST-019, 020, 021).
+- TEST-022 (cập nhật 1.0.0 → 1.0.1 qua trình cập nhật trong ứng dụng): xem lần chạy của bản 1.0.1.
