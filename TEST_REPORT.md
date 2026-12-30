@@ -26,6 +26,8 @@ Ngày 30/12/2026. PASS = đã chạy và có bằng chứng; NOT RUN = chưa ch�
 | TEST-020 | Cài im lặng bản .exe và chạy bài tự kiểm tra trên Windows | GitHub Actions | PASS |
 | TEST-021 | Tạo GitHub Release với latest.yml | GitHub Actions | PASS |
 | TEST-022 | Cập nhật từ bản cũ lên bản mới trong ứng dụng | GitHub Actions: cài 1.0.0, app tự cập nhật | PASS (xem mục CI) |
+| TEST-026 | Chế độ thử: dữ liệu tách khỏi LIVE, giả lập người xem, nhớ chế độ sau khi mở lại, xoá dữ liệu thử | `Backend/tests/testmode.test.ts` | PASS |
+| TEST-027 | Chế độ thử trong game thật: nhãn, giả lập 8 người xem, Kiểm tra trước khi LIVE 15/15 (91 giây, CPU), chuyển về LIVE từ Bảng điều khiển | Playwright + Chromium | PASS |
 | TEST-023 | Kết nối TikTok LIVE thật | Cần tài khoản và phiên LIVE thật | NOT RUN |
 | TEST-024 | Thu hình bằng LIVE Studio / OBS | Cần máy Windows có giao diện | NOT RUN |
 | TEST-025 | FPS trên GPU thật | Môi trường không có GPU | NOT RUN |

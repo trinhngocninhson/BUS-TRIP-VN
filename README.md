@@ -20,6 +20,17 @@ Phần mềm tự kiểm tra bản mới trên GitHub mỗi khi mở. Khi có b�
 4. Tới chùa, xe dừng; mở cửa xe (E) để cả đoàn xuống tham quan. Hết giờ, cả đoàn lên xe đi tiếp.
 5. Phát LIVE: dùng TikTok LIVE Studio hoặc OBS, chọn **Window capture → BUS TRIP VIETNAM 3D** ([hướng dẫn](Docs/Guides/LIVE_STUDIO_OBS.md)).
 
+## Tập dượt trước khi LIVE (Chế độ thử)
+
+Bảng điều khiển → **Chế độ thử** → **Vào chế độ thử**. Chế độ này dùng bộ dữ liệu riêng, game hiện nhãn **CHẾ ĐỘ THỬ** ở đáy màn hình.
+
+1. **Giả lập người xem**: chọn số người và số bình luận mỗi phút, bấm **Bắt đầu giả lập**. Người xem ảo (tên có “(thử)”) lên xe, chat, check-in, chụp ảnh, bình chọn, tặng quà.
+2. **Kiểm tra trước khi LIVE**: game tự chạy một chuyến tới Chùa Thạch Long rồi quay lại, báo **ĐẠT** hoặc bước nào lỗi.
+3. **Xoá dữ liệu thử** khi muốn tập lại từ đầu.
+4. Xong thì bấm **Chuyển sang LIVE** (thanh trên cùng). Dữ liệu thử không lẫn vào dữ liệu LIVE. Phần mềm nhớ chế độ đang dùng khi mở lại.
+
+Hướng dẫn chi tiết: [Docs/Guides/TEST_MODE.md](Docs/Guides/TEST_MODE.md).
+
 ## Cần biết trước khi dùng
 
 - **Kết nối TikTok LIVE là thử nghiệm, chưa kiểm chứng trên phiên LIVE thật.** TikTok không công bố API cho bình luận/quà LIVE. Phần mềm chỉ đọc bình luận đang hiển thị trên trang LIVE trong một cửa sổ riêng do bạn tự đăng nhập; quà phải xác nhận thủ công. Xem [TIKTOK_CAPABILITY_MATRIX.md](TIKTOK_CAPABILITY_MATRIX.md).

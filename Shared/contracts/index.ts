@@ -63,7 +63,13 @@ export type CommandName = 'join' | 'joinVip' | 'leave' | 'checkin' | 'photo' | '
 export type HudPart = 'trip' | 'vehicle' | 'location' | 'minimap' | 'passengers' | 'chat' | 'missions' | 'events' | 'vote' | 'gifts' | 'leaderboard';
 export type LeaderboardId = 'xp' | 'checkins' | 'missions' | 'trips' | 'connectors';
 
-export interface Snapshot {
+export type AppMode = 'live' | 'test';
+export interface SimOptions { viewers: number; perMinute: number; gifts: boolean }
+export interface SimView extends SimOptions { running: boolean; sent: number }
+export interface PreflightView { running: boolean; startedAt: number; finishedAt: number | null; ok: boolean | null; checks: Record<string, boolean>; errors: string[] }
+/** Engine state plus the app-level test-mode state added by the server. */
+export interface Snapshot extends EngineSnapshot { mode: AppMode; sim: SimView; preflight: PreflightView | null }
+export interface EngineSnapshot {
   version: string; trip: TripView; passengers: Passenger[]; waitlist: number; capacity: number; seatsFree: number;
   settings: Settings; missions: MissionView[]; event: GameEventView | null; vote: VoteView | null;
   leaderboard: { board: LeaderboardId; rows: { name: string; value: number }[] } | null;
@@ -76,7 +82,7 @@ export type ServerMessage =
   | { type: 'toast'; text: string; level: 'info' | 'good' | 'warn' }
   | { type: 'gift'; name: string; gift: string; count: number; source: EventSource }
   | { type: 'command'; name: GameCommand; args?: Record<string, unknown> };
-export type GameCommand = 'start' | 'photo' | 'test_destination' | 'test_return' | 'reload_destination' | 'emergency_return' | 'benchmark' | 'gather' | 'door' | 'reset_road';
+export type GameCommand = 'reload' | 'preflight' | 'start' | 'photo' | 'test_destination' | 'test_return' | 'reload_destination' | 'emergency_return' | 'benchmark' | 'gather' | 'door' | 'reset_road';
 
 export type GameAction =
   | 'talk_driver' | 'inspect_row' | 'greet_passenger' | 'announce' | 'door_open_at_stop' | 'place_sign' | 'pickup_item'

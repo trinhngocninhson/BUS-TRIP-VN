@@ -1,6 +1,6 @@
 import { randomInt } from 'node:crypto';
 import type {
-  CommandName, GameAction, GameEventView, LeaderboardId, LiveEvent, MissionView, Passenger, ServerMessage, Settings, Snapshot, TierId, TripCheckpoint,
+  CommandName, GameAction, GameEventView, LeaderboardId, LiveEvent, MissionView, Passenger, ServerMessage, Settings, EngineSnapshot, TierId, TripCheckpoint,
   TripStatus, TripView, VoteView, ConnectorStatus, EventSource,
 } from '../../../Shared/contracts/index.ts';
 import { normalizeText } from '../../../Shared/text.ts';
@@ -486,7 +486,7 @@ export class Engine {
     };
     return this.db.all<{ name: string; value: number }>(`SELECT * FROM (SELECT u.display_name name, ${expr[board]} value FROM users u JOIN passenger_profiles pp ON pp.user_id=u.id) WHERE value>0 ORDER BY value DESC LIMIT 10`);
   }
-  snapshot(): Snapshot {
+  snapshot(): EngineSnapshot {
     const passengers = this.passengers(), trip = this.trip(), capacity = this.capacity();
     return { version: this.version, trip, passengers, capacity, seatsFree: capacity - passengers.length,
       waitlist: this.db.get<{ n: number }>('SELECT COUNT(*) n FROM waitlist_entries WHERE trip_id=?', trip.id)!.n,

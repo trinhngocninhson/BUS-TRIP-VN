@@ -1,11 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
-import type { LiveEvent, Settings } from '../../../Shared/contracts/index.ts';
+import type { AppMode, LiveEvent, Settings, SimOptions } from '../../../Shared/contracts/index.ts';
 import type { Engine } from '../services/engine.ts';
 import type { AvatarCache } from '../services/avatars.ts';
 
 export interface Ports { connect(): Promise<void>; disconnect(): Promise<void>; update(action: 'check' | 'download' | 'install'): Promise<unknown>; openFolder(kind: 'photos' | 'backups' | 'data'): Promise<void>; devMode: boolean }
-export interface Ctx { engine: Engine; avatars: AvatarCache; ports: Ports; ingest: (e: LiveEvent) => unknown }
+export interface TestPorts {
+  mode(): AppMode; setMode(m: AppMode): Promise<void>; resetTest(): Promise<void>; simStart(o: SimOptions): void; simStop(): void;
+  preflight(): void; preflightDone(r: { checks: Record<string, boolean>; errors: string[] }): void;
+}
+export interface Ctx { readonly engine: Engine; readonly avatars: AvatarCache; ports: Ports; ingest: (e: LiveEvent) => unknown; test: TestPorts }
 
 const name = z.string().trim().min(1).max(40), id = z.number().int().positive(), none = z.object({}).strict();
 const list = z.array(z.string().trim().min(1).max(40)).min(1).max(12);
@@ -27,6 +31,7 @@ const settingsPatch = z.object({
 function def<S extends z.ZodType>(schema: S, run: (c: Ctx, a: z.infer<S>) => unknown) { return { schema, run: run as (c: Ctx, a: unknown) => unknown }; }
 const manual = (kind: LiveEvent['kind'], who: string, rest: Partial<LiveEvent>, source: LiveEvent['source'] = 'MANUAL'): LiveEvent =>
   ({ v: 1, id: `${source.toLowerCase()}:${randomUUID()}`, kind, source, reliability: 'HIGH', timestamp: Date.now(), actor: { name: who }, ...rest });
+const testOnly = (c: Ctx): void => { if (c.test.mode() !== 'test') throw new Error('Chỉ dùng trong CHẾ ĐỘ THỬ'); };
 const game = (n: Parameters<Engine['onMessage']>[0] & { type: 'command' }) => def(none, ({ engine }) => { if (!engine.gameConnected) throw new Error('Cửa sổ game chưa sẵn sàng'); engine.onMessage(n); });
 
 /** Every admin button maps to exactly one validated, audited command. */
@@ -71,8 +76,14 @@ export const COMMANDS = {
   'update.check': def(none, (c) => c.ports.update('check')),
   'update.download': def(none, (c) => c.ports.update('download')),
   'update.install': def(none, (c) => { c.engine.db.backup('pre-update'); return c.ports.update('install'); }),
-  /** Development only – events are labelled SIMULATOR and never reported as TikTok. */
-  'dev.simulate': def(z.object({ count: z.number().int().min(1).max(200) }), (c, a) => { if (!c.ports.devMode) throw new Error('Chỉ có trong bản Development'); for (let i = 0; i < a.count; i++) c.ingest(manual('comment', `SIM ${i + 1}`, { text: 'LÊN XE' }, 'SIMULATOR')); }),
+  'mode.set': def(z.object({ mode: z.enum(['live', 'test']) }), (c, a) => { if (c.test.mode() === a.mode) return; return c.test.setMode(a.mode); }),
+  'test.reset': def(none, (c) => { testOnly(c); return c.test.resetTest(); }),
+  'test.simStart': def(z.object({ viewers: z.number().int().min(1).max(200), perMinute: z.number().int().min(1).max(600), gifts: z.boolean() }), (c, a) => { testOnly(c); c.test.simStart(a); }),
+  'test.simStop': def(none, (c) => c.test.simStop()),
+  'test.preflight': def(none, (c) => { testOnly(c); if (!c.engine.gameConnected) throw new Error('Cửa sổ game chưa sẵn sàng'); c.test.preflight(); }),
+  'test.preflightResult': def(z.object({ checks: z.record(z.string(), z.boolean()), errors: z.array(z.string().max(2000)).max(20) }), (c, a) => c.test.preflightDone(a)),
+  /** Test mode or development build only – events are labelled SIMULATOR and never reported as TikTok. */
+  'dev.simulate': def(z.object({ count: z.number().int().min(1).max(200) }), (c, a) => { if (!c.ports.devMode && c.test.mode() !== 'test') throw new Error('Chỉ dùng trong chế độ thử'); for (let i = 0; i < a.count; i++) c.ingest(manual('comment', `SIM ${i + 1}`, { text: 'LÊN XE' }, 'SIMULATOR')); }),
 };
 export type CommandId = keyof typeof COMMANDS;
 export async function runCommand(c: Ctx, cmd: string, args: unknown): Promise<unknown> {

@@ -1,19 +1,20 @@
-import { createReadStream, existsSync, mkdirSync, statSync, writeFileSync } from 'node:fs';
+import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
 import { randomBytes, timingSafeEqual } from 'node:crypto';
 import { extname, join, normalize, sep } from 'node:path';
 import { WebSocketServer, type WebSocket } from 'ws';
 import { z } from 'zod';
-import type { ClientMessage, LiveEvent, ServerMessage } from '../../Shared/contracts/index.ts';
+import type { AppMode, ClientMessage, LiveEvent, PreflightView, ServerMessage, Snapshot } from '../../Shared/contracts/index.ts';
 import { EventQueue } from '../../TikTokConnector/src/queue.ts';
 import { Db } from './database/db.ts';
 import { AvatarCache } from './services/avatars.ts';
 import { Engine } from './services/engine.ts';
+import { Simulator } from './services/simulator.ts';
 import { LISTS, runCommand, type Ctx, type Ports } from './api/commands.ts';
 
 const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 export interface ServerOptions { dataDir: string; webDir: string; port: number; version: string; token?: string; ports: Ports }
-export interface RunningServer { port: number; token: string; engine: Engine; ingest: (e: LiveEvent) => void; broadcast: (m: ServerMessage) => void; smoke: Promise<unknown>; photoDir: string; close(): Promise<void> }
+export interface RunningServer { port: number; token: string; readonly engine: Engine; readonly mode: AppMode; ingest: (e: LiveEvent) => void; broadcast: (m: ServerMessage) => void; smoke: Promise<unknown>; photoDir: string; close(): Promise<void> }
 
 const num = z.number().finite();
 const clientSchema = z.discriminatedUnion('type', [
@@ -26,25 +27,53 @@ const clientSchema = z.discriminatedUnion('type', [
 
 export async function startServer(o: ServerOptions): Promise<RunningServer> {
   const token = o.token ?? randomBytes(24).toString('hex');
-  const db = new Db(join(o.dataDir, 'bustrip.sqlite'), join(o.dataDir, 'backups'));
-  const engine = new Engine(db, o.version);
-  const avatars = new AvatarCache(db, join(o.dataDir, 'avatars'));
-  const photoDir = join(o.dataDir, 'photos');
-  mkdirSync(photoDir, { recursive: true });
+  // Two separate data sets: LIVE in dataDir, TEST in dataDir/test-mode. Only one is open at a time.
+  interface World { mode: AppMode; db: Db; engine: Engine; avatars: AvatarCache; photoDir: string }
+  const modeFile = join(o.dataDir, 'mode.json'), testDir = join(o.dataDir, 'test-mode');
+  mkdirSync(o.dataDir, { recursive: true });
+  const readMode = (): AppMode => { try { return (JSON.parse(readFileSync(modeFile, 'utf8')) as { mode: AppMode }).mode === 'test' ? 'test' : 'live'; } catch { return 'live'; } };
   const clients = new Map<WebSocket, string>();
   const broadcast = (m: ServerMessage): void => { const s = JSON.stringify(m); for (const c of clients.keys()) if (c.readyState === 1 && c.bufferedAmount < 4e6) c.send(s); };
-  let pending: ReturnType<typeof setTimeout> | null = null;
-  engine.onChange = () => { pending ??= setTimeout(() => { pending = null; broadcast({ type: 'snapshot', data: engine.snapshot() }); }, 80); };
-  engine.onMessage = broadcast;
-
+  let pending: ReturnType<typeof setTimeout> | null = null, preflight: PreflightView | null = null;
+  const snap = (): Snapshot => ({ ...w.engine.snapshot(), mode: w.mode, sim: sim.view, preflight });
+  const openWorld = (mode: AppMode, seedSettings?: Engine['settings']): World => {
+    const dir = mode === 'test' ? testDir : o.dataDir, fresh = !existsSync(join(dir, 'bustrip.sqlite'));
+    const db = new Db(join(dir, 'bustrip.sqlite'), join(dir, 'backups')), engine = new Engine(db, o.version), photoDir = join(dir, 'photos');
+    mkdirSync(photoDir, { recursive: true });
+    // A new test data set starts with the live settings so the rehearsal matches the show.
+    if (fresh && seedSettings) engine.updateSettings(structuredClone(seedSettings));
+    engine.onChange = () => { pending ??= setTimeout(() => { pending = null; broadcast({ type: 'snapshot', data: snap() }); }, 80); };
+    engine.onMessage = broadcast;
+    return { mode, db, engine, avatars: new AvatarCache(db, join(dir, 'avatars')), photoDir };
+  };
+  let w = openWorld('live');
+  const sim = new Simulator(() => w.engine, (e) => queue.push(e), () => w.engine.onChange());
+  if (readMode() === 'test') { const live = w.engine.settings; w.db.close(); w = openWorld('test', live); }
   const process1 = (e: LiveEvent): unknown => {
-    const r = engine.ingest(e);
-    if (e.actor.avatarUrl && r.status === 'ok') { const u = engine.user(e); void avatars.request(u.id, e.actor.avatarUrl).then((ok) => { if (ok) engine.onChange(); }); }
+    const r = w.engine.ingest(e);
+    if (e.actor.avatarUrl && r.status === 'ok') { const u = w.engine.user(e); void w.avatars.request(u.id, e.actor.avatarUrl).then((ok) => { if (ok) w.engine.onChange(); }); }
     return r;
   };
-  const queue = new EventQueue(process1);
+  const queue: EventQueue = new EventQueue(process1);
   queue.start();
-  const ctx: Ctx = { engine, avatars, ports: o.ports, ingest: process1 };
+  const switchTo = async (mode: AppMode, wipeTest = false): Promise<void> => {
+    sim.stop(); queue.stop(); const prev = w, live = prev.mode === 'live' ? prev.engine.settings : undefined;
+    prev.db.backup(`before-${mode}`); prev.db.close();
+    if (wipeTest) rmSync(testDir, { recursive: true, force: true });
+    let seed = live; if (!seed) { const l = openWorld('live'); seed = l.engine.settings; l.db.close(); }
+    w = openWorld(mode, seed); writeFileSync(modeFile, JSON.stringify({ mode }));
+    w.engine.connector = prev.engine.connector; w.engine.gameConnected = prev.engine.gameConnected; w.engine.scene = prev.engine.scene;
+    preflight = null; queue.start(); w.engine.log('info', 'mode', mode === 'test' ? 'Đã chuyển sang CHẾ ĐỘ THỬ' : 'Đã chuyển sang CHẾ ĐỘ LIVE');
+    broadcast({ type: 'command', name: 'reload' }); w.engine.onChange();
+  };
+  const ctx: Ctx = {
+    get engine() { return w.engine; }, get avatars() { return w.avatars; }, ports: o.ports, ingest: process1,
+    test: {
+      mode: () => w.mode, setMode: (m) => switchTo(m), resetTest: () => switchTo('test', true), simStart: (x) => sim.start(x), simStop: () => sim.stop(),
+      preflight: () => { sim.stop(); const e = w.engine; e.createTrip(e.trip().vehicleId, e.trip().vipSeats); preflight = { running: true, startedAt: Date.now(), finishedAt: null, ok: null, checks: {}, errors: [] }; broadcast({ type: 'command', name: 'reload', args: { preflight: true } }); e.onChange(); },
+      preflightDone: (r) => { if (!preflight?.running) throw new Error('Không có lần kiểm tra nào đang chạy'); preflight = { ...preflight, running: false, finishedAt: Date.now(), checks: r.checks, errors: r.errors, ok: Object.values(r.checks).length > 0 && Object.values(r.checks).every(Boolean) && !r.errors.length }; w.engine.log(preflight.ok ? 'info' : 'warn', 'preflight', `Kiểm tra trước khi LIVE: ${preflight.ok ? 'ĐẠT' : 'LỖI'} ${Object.entries(r.checks).filter(([, v]) => !v).map(([k]) => k).join(', ')}`); w.engine.onChange(); },
+    },
+  };
   let smokeDone!: (v: unknown) => void;
   const smoke = new Promise<unknown>((r) => { smokeDone = r; });
 
@@ -73,10 +102,10 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
       if (!authed((req.headers['x-session-token'] as string) ?? url.searchParams.get('token'))) return json(res, 401, { error: 'Sai token phiên' });
       const parts = url.pathname.split('/').slice(2);
       if (req.method === 'GET') {
-        if (parts[0] === 'state') return json(res, 200, engine.snapshot());
-        if (parts[0] === 'list' && parts[1] && Object.hasOwn(LISTS, parts[1])) return json(res, 200, LISTS[parts[1]]!(engine));
-        if (parts[0] === 'avatar') { const r = db.get<{ path: string }>("SELECT path FROM passenger_avatars WHERE user_id=? AND status='ok'", Number(parts[1])); return r ? sendFile(res, r.path, 'image/jpeg') : json(res, 404, {}); }
-        if (parts[0] === 'photo') { const r = db.get<{ path: string }>('SELECT path FROM photos WHERE id=?', Number(parts[1])); return r ? sendFile(res, r.path) : json(res, 404, {}); }
+        if (parts[0] === 'state') return json(res, 200, snap());
+        if (parts[0] === 'list' && parts[1] && Object.hasOwn(LISTS, parts[1])) return json(res, 200, LISTS[parts[1]]!(w.engine));
+        if (parts[0] === 'avatar') { const r = w.db.get<{ path: string }>("SELECT path FROM passenger_avatars WHERE user_id=? AND status='ok'", Number(parts[1])); return r ? sendFile(res, r.path, 'image/jpeg') : json(res, 404, {}); }
+        if (parts[0] === 'photo') { const r = w.db.get<{ path: string }>('SELECT path FROM photos WHERE id=?', Number(parts[1])); return r ? sendFile(res, r.path) : json(res, 404, {}); }
         if (parts[0] === 'dev') return json(res, 200, { devMode: o.ports.devMode });
       }
       if (req.method === 'POST') {
@@ -85,11 +114,11 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
           const q = z.object({ template: z.enum(['postcard', 'group', 'passport', 'memories']), ratio: z.enum(['9x16', '1x1', '16x9']), location: z.string().max(80) }).parse(Object.fromEntries([...url.searchParams].filter(([k]) => k !== 'token')));
           const buf = await body(req, 3e7);
           if (buf.length < 100 || buf.readUInt32BE(0) !== 0x89504e47) throw new Error('Ảnh không phải PNG');
-          const trip = engine.trip().id, dir = join(photoDir, `chuyen-${trip}`);
+          const trip = w.engine.trip().id, dir = join(w.photoDir, `chuyen-${trip}`);
           mkdirSync(dir, { recursive: true });
           const file = join(dir, `${new Date().toISOString().replace(/[:.]/g, '-')}-${q.template}-${q.ratio}.png`);
           writeFileSync(file, buf);
-          const id = db.run('INSERT INTO photos(trip_id,path,template,ratio,location,created_at) VALUES(?,?,?,?,?,?)', trip, file, q.template, q.ratio, q.location, Date.now()).id;
+          const id = w.db.run('INSERT INTO photos(trip_id,path,template,ratio,location,created_at) VALUES(?,?,?,?,?,?)', trip, file, q.template, q.ratio, q.location, Date.now()).id;
           return json(res, 200, { id, file });
         }
         if (parts[0] === 'smoke') { smokeDone(JSON.parse((await body(req, 3e7)).toString())); return json(res, 200, {}); }
@@ -106,32 +135,32 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
     wss.handleUpgrade(req, sock, head, (ws) => {
       const role = url.searchParams.get('role') === 'game' ? 'game' : 'admin';
       clients.set(ws, role);
-      const sync = (): void => { engine.gameConnected = [...clients.values()].includes('game'); engine.onChange(); };
+      const sync = (): void => { w.engine.gameConnected = [...clients.values()].includes('game'); w.engine.onChange(); };
       sync();
-      ws.send(JSON.stringify({ type: 'snapshot', data: engine.snapshot() } satisfies ServerMessage));
+      ws.send(JSON.stringify({ type: 'snapshot', data: snap() } satisfies ServerMessage));
       ws.on('error', () => ws.terminate());
       ws.on('close', () => { clients.delete(ws); sync(); });
       ws.on('message', (raw) => {
         if (role !== 'game') return;
         try {
           const m = clientSchema.parse(JSON.parse(String(raw))) as ClientMessage;
-          if (m.type === 'action') engine.gameAction(m.action, m.key);
-          else if (m.type === 'status') engine.gameStatus(m.status);
-          else if (m.type === 'checkpoint') engine.saveCheckpoint(m.data);
-          else if (m.type === 'telemetry') engine.telemetry = m;
-          else { engine.scene = m.state; if (m.log) engine.log('info', 'scene', m.log); engine.onChange(); }
-        } catch (e) { engine.log('warn', 'ws', e instanceof Error ? e.message : String(e)); }
+          if (m.type === 'action') w.engine.gameAction(m.action, m.key);
+          else if (m.type === 'status') w.engine.gameStatus(m.status);
+          else if (m.type === 'checkpoint') w.engine.saveCheckpoint(m.data);
+          else if (m.type === 'telemetry') w.engine.telemetry = m;
+          else { w.engine.scene = m.state; if (m.log) w.engine.log('info', 'scene', m.log); w.engine.onChange(); }
+        } catch (e) { w.engine.log('warn', 'ws', e instanceof Error ? e.message : String(e)); }
       });
     });
   });
-  const second = setInterval(() => { try { engine.tick(); } catch (e) { engine.log('error', 'tick', String(e)); } }, 1000);
-  const maint = (): void => { engine.purge(); avatars.purge(engine.settings.retention.avatarDays); db.backup('auto'); };
+  const second = setInterval(() => { try { w.engine.tick(); } catch (e) { w.engine.log('error', 'tick', String(e)); } }, 1000);
+  const maint = (): void => { w.engine.purge(); w.avatars.purge(w.engine.settings.retention.avatarDays); w.db.backup('auto'); };
   maint();
   const hourly = setInterval(maint, 3600e3);
   await new Promise<void>((res, rej) => { http.once('error', rej); http.listen(o.port, '127.0.0.1', res); });
   const port = (http.address() as { port: number }).port;
   return {
-    port, token, engine, broadcast, smoke, photoDir, ingest: (e) => { queue.push(e); },
-    close: async () => { clearInterval(second); clearInterval(hourly); if (pending) clearTimeout(pending); queue.stop(); for (const c of clients.keys()) c.terminate(); await new Promise((r) => http.close(r)); db.close(); },
+    port, token, get engine() { return w.engine; }, get mode() { return w.mode; }, broadcast, smoke, get photoDir() { return w.photoDir; }, ingest: (e) => { queue.push(e); },
+    close: async () => { clearInterval(second); clearInterval(hourly); if (pending) clearTimeout(pending); sim.stop(); queue.stop(); for (const c of clients.keys()) c.terminate(); await new Promise((r) => http.close(r)); w.db.close(); },
   };
 }

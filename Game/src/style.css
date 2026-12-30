@@ -28,3 +28,5 @@ button,select{font:inherit;color:inherit;background:rgba(245,239,223,.12);border
 #photo{position:fixed;inset:0;pointer-events:none}#photo[hidden],#bigmap[hidden]{display:none}.frame{position:absolute;inset:7vh 7vw 12vh;border:2px solid rgba(255,255,255,.75)}#photo .bar{position:absolute;bottom:4vh;left:0;right:0;display:flex;gap:26px;justify-content:center;text-shadow:0 1px 3px #000}
 #bigmap{position:fixed;inset:0;background:rgba(9,20,17,.72);display:grid;place-items:center;pointer-events:none}#bigmap canvas{max-width:88vw;max-height:84vh;border-radius:6px}
 @media (max-width:1100px){#h-missions{width:220px}#hud{font-size:13px}}@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important}.ind i{animation-duration:1.3s!important}}
+
+#testmode{position:fixed;bottom:16px;left:50%;transform:translateX(-50%);background:#e6ab35;color:#1b1b1b;font-weight:700;padding:6px 16px;border-radius:4px;letter-spacing:.04em;box-shadow:0 2px 8px rgba(0,0,0,.35);z-index:5}

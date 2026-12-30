@@ -123,5 +123,5 @@ describe('api', () => {
     expect(s.engine.db.get<{ n: number }>('SELECT COUNT(*) n FROM admin_audit_logs')!.n).toBe(4);
     await s.close();
   });
-  it('unknown command rejected', async () => { await expect(runCommand({ engine: e, avatars: null as never, ports, ingest: () => 0 }, 'constructor', {})).rejects.toThrow(); });
+  it('unknown command rejected', async () => { await expect(runCommand({ engine: e, avatars: null as never, ports, ingest: () => 0, test: null as never }, 'constructor', {})).rejects.toThrow(); });
 });
