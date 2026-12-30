@@ -164,6 +164,6 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
   const port = (http.address() as { port: number }).port;
   return {
     port, token, get engine() { return w.engine; }, get mode() { return w.mode; }, broadcast, smoke, get photoDir() { return w.photoDir; }, ingest: (e) => { queue.push(e); },
-    close: async () => { clearInterval(second); clearInterval(hourly); if (pending) clearTimeout(pending); sim.stop(); queue.stop(); for (const c of clients.keys()) c.terminate(); await new Promise((r) => http.close(r)); w.db.close(); },
+    close: async () => { clearInterval(second); clearInterval(hourly); if (pending) clearTimeout(pending); sim.stop(); queue.stop(); for (const c of clients.keys()) c.terminate(); const closed = new Promise((r) => http.close(r)); http.closeAllConnections(); await closed; w.db.close(); },
   };
 }

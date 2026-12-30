@@ -14,6 +14,6 @@ export class Net {
   send(m: ClientMessage): void { const s = JSON.stringify(m); if (this.ws?.readyState === 1) this.ws.send(s); else if (m.type !== 'telemetry' && this.outbox.length < 200) this.outbox.push(s); }
   async cmd(cmd: string, args: unknown = {}): Promise<{ ok?: boolean; error?: string; result?: unknown }> { const r = await fetch('/api/cmd', { method: 'POST', headers: { 'x-session-token': token }, body: JSON.stringify({ cmd, args }) }); return (await r.json()) as { ok?: boolean; error?: string }; }
   async photo(b: Blob, meta: Record<string, string>): Promise<{ id?: number; file?: string; error?: string }> { const r = await fetch(`/api/photo?${new URLSearchParams(meta)}`, { method: 'POST', headers: { 'x-session-token': token }, body: b }); return (await r.json()) as { id?: number; file?: string }; }
-  async post(path: string, v: unknown): Promise<void> { await fetch(`/api/${path}`, { method: 'POST', headers: { 'x-session-token': token }, body: JSON.stringify(v) }); }
+  async post(path: string, v: unknown): Promise<void> { const r = await fetch(`/api/${path}`, { method: 'POST', headers: { 'x-session-token': token }, body: JSON.stringify(v) }); if (!r.ok) throw new Error(`HTTP ${r.status}`); }
   avatar(id: number): string { return `/api/avatar/${id}?token=${token}`; }
 }

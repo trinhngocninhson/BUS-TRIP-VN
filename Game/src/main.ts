@@ -226,7 +226,9 @@ async function smoke(): Promise<void> {
     out.checks.exploringRecorded = net.snap!.trip.status === 'exploring'; say('exploringRecorded=' + out.checks.exploringRecorded); gather(); out.checks.returnedToRoad = await until(() => coord.state === 'ROAD_DRIVING' && !!bus, 240); say('returnedToRoad=' + out.checks.returnedToRoad); out.checks.worldSwappedBack = !!road && !temple; say('worldSwappedBack=' + out.checks.worldSwappedBack); out.checks.tripStateKept = net.snap!.passengers.length === n0 && pax.count === n0 && Math.abs(driver.s - STOP.s) < 40 && driver.stopIndex === 1; say('tripStateKept=' + out.checks.tripStateKept); const s1 = driver.s; out.checks.busResumes = await until(() => driver.s > s1 + 5, 90); say('busResumes=' + out.checks.busResumes); await shot('resume'); out.notes.push(...coord.log.slice(-60));
   } catch (e) { errors.push(e instanceof Error ? e.stack ?? e.message : String(e)); }
   out.checks.noErrors = errors.length === 0; say('noErrors=' + out.checks.noErrors);
-  if (!PREFLIGHT) { await net.post('smoke', out); return; }
+  if (!PREFLIGHT) { // send the result; retry, and as a last resort without the screenshots
+    for (let i = 0; i < 4; i++) { try { await net.post('smoke', i < 3 ? out : { ...out, shots: {}, notes: [...out.notes, 'shots dropped: upload failed'] }); say('result sent'); return; } catch (e) { say('result send failed: ' + String(e)); await sleep(2000); } }
+    return; }
   simSpeed = 1; const ok = Object.values(out.checks).every(Boolean); await net.cmd('test.preflightResult', { checks: out.checks, errors: errors.map((e) => e.slice(0, 2000)).slice(0, 20) });
   const u = new URL(location.href); u.searchParams.delete('preflight'); history.replaceState(null, '', u.toString());
   hud.big(ok ? 'Kiểm tra trước khi LIVE: ĐẠT. Xem chi tiết trong Bảng điều khiển.' : 'Kiểm tra trước khi LIVE: CÓ LỖI. Xem chi tiết trong Bảng điều khiển.', 10); menu(true);

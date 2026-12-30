@@ -22,7 +22,7 @@ function make(kind: 'Game' | 'Admin'): BrowserWindow {
   void w.loadURL(`${origin}/${kind}/index.html?token=${server!.token}${game && SMOKE ? '&smoke=1' : ''}`); return w;
 }
 const openAdmin = (): void => { if (adminWin && !adminWin.isDestroyed()) { adminWin.show(); adminWin.focus(); return; } adminWin = make('Admin'); adminWin.on('closed', () => { adminWin = null; }); };
-async function shutdown(): Promise<void> { if (closing) return; closing = true; try { server?.engine.db.backup('auto'); await server?.close(); } catch (e) { log(String(e)); } }
+async function shutdown(): Promise<void> { if (closing) return; closing = true; try { server?.engine.db.backup('auto'); await Promise.race([server?.close(), new Promise((r) => setTimeout(r, 10e3))]); } catch (e) { log(String(e)); } }
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
