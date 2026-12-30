@@ -2,7 +2,7 @@ import { mkdtempSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import type { Snapshot } from '../../Shared/contracts/index.ts';
+import type { LiveEvent, Snapshot } from '../../Shared/contracts/index.ts';
 import { startServer } from '../src/server.ts';
 import type { Ports } from '../src/api/commands.ts';
 
@@ -43,4 +43,17 @@ describe('test mode', () => {
     await post('mode.set', { mode: 'live' }); expect((await state()).passengers).toHaveLength(1);
     await s.close();
   }, 30000); // starts and restarts a real server several times; slow on a busy CPU
+  it('never lets simulator events reach LIVE data, even when they are still queued at the switch', async () => {
+    const dataDir = join(mkdtempSync(join(tmpdir(), 'bt-')), 'data'), s = await startServer({ dataDir, webDir: dataDir, port: 0, version: '1', ports });
+    const post = (cmd: string, args?: unknown) => fetch(`http://127.0.0.1:${s.port}/api/cmd`, { method: 'POST', headers: { 'x-session-token': s.token }, body: JSON.stringify({ cmd, args }) });
+    const sim = (i: number): LiveEvent => ({ v: 1, id: `simulator:q${i}`, kind: 'comment', source: 'SIMULATOR', reliability: 'HIGH', timestamp: Date.now(), actor: { id: `sim-${i}`, name: `Ảo ${i} (thử)` }, text: 'LÊN XE' });
+    await post('mode.set', { mode: 'test' });
+    for (let i = 0; i < 40; i++) s.ingest(sim(i)); // more than one drain tick holds
+    await post('mode.set', { mode: 'live' });
+    const n = (): number => s.engine.db.get<{ n: number }>("SELECT COUNT(*) n FROM users WHERE source='SIMULATOR'")!.n;
+    expect(s.mode).toBe('live'); expect(n()).toBe(0);
+    s.ingest(sim(99)); await wait(300); expect(n()).toBe(0); // a stray one after the switch is dropped too
+    await post('mode.set', { mode: 'test' }); expect(n()).toBe(40); // the queued ones landed in TEST data
+    await s.close();
+  }, 20000);
 });

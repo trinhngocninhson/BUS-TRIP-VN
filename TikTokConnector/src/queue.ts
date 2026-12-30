@@ -19,6 +19,8 @@ export class EventQueue {
     this.q.push(e);
     return true;
   }
+  /** Hand every pending event to the sink now (used before the sink's target changes). */
+  flush(): void { for (const e of this.q.splice(0)) this.sink(e); }
   drain(): void { for (const e of this.q.splice(0, this.perTick)) this.sink(e); }
   get size(): number { return this.q.length; }
   start(): void { this.timer ??= setInterval(() => this.drain(), 100); }

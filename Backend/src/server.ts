@@ -50,6 +50,7 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
   const sim = new Simulator(() => w.engine, (e) => queue.push(e), () => w.engine.onChange());
   if (readMode() === 'test') { const live = w.engine.settings; w.db.close(); w = openWorld('test', live); }
   const process1 = (e: LiveEvent): unknown => {
+    if (e.source === 'SIMULATOR' && w.mode !== 'test') return { status: 'ignored', reason: 'simulator events never reach LIVE data' };
     const r = w.engine.ingest(e);
     if (e.actor.avatarUrl && r.status === 'ok') { const u = w.engine.user(e); void w.avatars.request(u.id, e.actor.avatarUrl).then((ok) => { if (ok) w.engine.onChange(); }); }
     return r;
@@ -57,7 +58,7 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
   const queue: EventQueue = new EventQueue(process1);
   queue.start();
   const switchTo = async (mode: AppMode, wipeTest = false): Promise<void> => {
-    sim.stop(); queue.stop(); const prev = w, live = prev.mode === 'live' ? prev.engine.settings : undefined;
+    sim.stop(); queue.stop(); queue.flush(); /* pending events belong to the world they arrived in */ const prev = w, live = prev.mode === 'live' ? prev.engine.settings : undefined;
     prev.db.backup(`before-${mode}`); prev.db.close();
     if (wipeTest) rmSync(testDir, { recursive: true, force: true });
     let seed = live; if (!seed) { const l = openWorld('live'); seed = l.engine.settings; l.db.close(); }

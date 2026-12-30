@@ -2,6 +2,7 @@
 
 ## 1.0.6 – 30/12/2026
 - **Đường vòng khép kín** dài 4,2 km. Xe xuất phát từ bến, dừng ở Chùa Thạch Long, đi tiếp hết vòng rồi về lại đúng chỗ xuất phát: cùng điểm dừng, biển bến, dãy nhà, dòng sông. Chỗ nối của vòng được hoà dần địa hình trên 150 m nên không có vết nứt.
+- Sửa lỗi Chế độ thử: sự kiện giả lập còn trong hàng đợi lúc chuyển sang LIVE có thể bị ghi vào dữ liệu LIVE. Giờ sự kiện còn chờ được xử lý vào đúng chế độ đã nhận chúng, và dữ liệu LIVE luôn từ chối sự kiện nguồn SIMULATOR.
 - Bản đồ lớn (phím M) vẽ cả vòng, có bến xe, Chùa Thạch Long và phần trăm đã đi. Bản đồ nhỏ ghi điểm cuối là *Về bến*.
 
 ## 1.0.5 – 30/12/2026
