@@ -83,6 +83,6 @@ jobs:
           $p = Start-Process $exe -ArgumentList "--update-test=$PWD/update.log","--user-data=$PWD/profile" -PassThru
           if (!$p.WaitForExit(600000)) { $p.Kill(); throw 'Update test timed out' }
           Get-Content update.log
-          for ($i = 0; $i -lt 60; $i++) { Start-Sleep 5; $now = (Get-Item $exe).VersionInfo.ProductVersion; if ($now -eq $v) { Write-Host "Updated $prev -> $now through the in-app updater"; exit 0 } }
+          for ($i = 0; $i -lt 60; $i++) { Start-Sleep 5; $now = (Get-Item $exe -ErrorAction SilentlyContinue).VersionInfo.ProductVersion; if ($now -eq $v) { Write-Host "Updated $prev -> $now through the in-app updater"; exit 0 } }
           Get-Content profile/app.log -ErrorAction SilentlyContinue
           throw "Installed version is $now, expected $v"
