@@ -1,5 +1,9 @@
 # Thay đổi
 
+## 1.0.4 – 30/12/2026
+- Nhấn **C** sang camera tự do hoặc chế độ chụp ảnh: nhân vật đứng yên, không xoay theo camera.
+- Chế độ chụp ảnh: nhân vật quay mặt về phía máy ảnh và tự tạo dáng. Dáng nam khoanh tay, dạng chân, hơi ngẩng đầu. Dáng nữ một tay chống hông, một tay giơ cạnh mặt, dồn trọng tâm một chân, nghiêng đầu, đung đưa nhẹ. Khách tham quan trong vòng 18 m cũng dừng lại tạo dáng theo giới tính, và đi tiếp khi thoát chế độ chụp ảnh (trừ lúc đang tập trung về xe).
+
 ## 1.0.3 – 30/12/2026
 - Chùa Thạch Long: tháp cờ Lungta có **cổng** (cột đỏ, mũ vàng, biển *THÁP CỜ LUNGTA*) để đi vào bên dưới chóp, giữa các dây cờ nhiều màu. Bên trong đi lại được, có trụ giữa; khách tham quan cũng có thể đi vào.
 - Phần trên của tháp đổi thành **rất nhiều cờ Việt Nam** xếp chồng lên nhau như vảy, có cờ lớn trên đỉnh cột và một vòng cờ xoè quanh đỉnh. Các tầng cờ màu phía dưới giữ nguyên.

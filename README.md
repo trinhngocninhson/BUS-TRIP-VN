@@ -16,7 +16,7 @@ Phần mềm tự kiểm tra bản mới trên GitHub mỗi khi mở. Khi có b�
 
 1. Mở **BUS TRIP VIETNAM 3D**. Game mở cửa sổ chính; bấm **Mở bảng điều khiển (Admin)** để mở cửa sổ quản trị riêng.
 2. Người xem bình luận **LÊN XE** để nhận ghế miễn phí (hiện chỉ đọc được bình luận qua chế độ thử nghiệm, xem bên dưới; bạn cũng có thể thêm khách thủ công ở Bảng điều khiển → Tổng quan).
-3. Trong game: W A S D đi, chuột nhìn, E tương tác, C đổi camera, M bản đồ, Esc menu. Bấm **Khởi hành** (Bảng điều khiển) hoặc E ở ghế tài xế.
+3. Trong game: W A S D đi, chuột nhìn, E tương tác, C đổi camera (ở camera tự do và chế độ chụp ảnh, nhân vật đứng yên; khi chụp ảnh, nhân vật và khách gần đó quay mặt về máy ảnh và tự tạo dáng: nam khoanh tay dạng chân, nữ chống hông giơ tay vui vẻ), M bản đồ, Esc menu. Bấm **Khởi hành** (Bảng điều khiển) hoặc E ở ghế tài xế.
 4. Tới chùa, xe dừng; mở cửa xe (E) để cả đoàn xuống tham quan. Hết giờ, cả đoàn lên xe đi tiếp.
 5. Phát LIVE: dùng TikTok LIVE Studio hoặc OBS, chọn **Window capture → BUS TRIP VIETNAM 3D** ([hướng dẫn](Docs/Guides/LIVE_STUDIO_OBS.md)).
 
