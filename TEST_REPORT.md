@@ -22,10 +22,10 @@ Ngày 30/12/2026. PASS = đã chạy và có bằng chứng; NOT RUN = chưa ch�
 | TEST-016 | SQLite chạy trong Electron | như TEST-015 | PASS |
 | TEST-017 | Bảng điều khiển mở đủ 22 trang, không lỗi, không chữ “undefined/NaN” | Playwright | PASS |
 | TEST-018 | Lệnh thật từ Admin: thêm khách, sao lưu, tạo mã rủ bạn | Playwright | PASS |
-| TEST-019 | Đóng gói bộ cài Windows NSIS | GitHub Actions `windows-latest` | Xem mục CI bên dưới |
-| TEST-020 | Cài im lặng bản .exe và chạy bài tự kiểm tra trên Windows | GitHub Actions | Xem mục CI |
-| TEST-021 | Tạo GitHub Release với latest.yml | GitHub Actions | Xem mục CI |
-| TEST-022 | Cập nhật từ bản cũ lên bản mới trong ứng dụng | Xem mục CI | Xem mục CI |
+| TEST-019 | Đóng gói bộ cài Windows NSIS | GitHub Actions `windows-latest` | PASS |
+| TEST-020 | Cài im lặng bản .exe và chạy bài tự kiểm tra trên Windows | GitHub Actions | PASS |
+| TEST-021 | Tạo GitHub Release với latest.yml | GitHub Actions | PASS |
+| TEST-022 | Cập nhật từ bản cũ lên bản mới trong ứng dụng | GitHub Actions: cài 1.0.0, app tự cập nhật | PASS (xem mục CI) |
 | TEST-023 | Kết nối TikTok LIVE thật | Cần tài khoản và phiên LIVE thật | NOT RUN |
 | TEST-024 | Thu hình bằng LIVE Studio / OBS | Cần máy Windows có giao diện | NOT RUN |
 | TEST-025 | FPS trên GPU thật | Môi trường không có GPU | NOT RUN |
@@ -35,4 +35,6 @@ Ngày 30/12/2026. PASS = đã chạy và có bằng chứng; NOT RUN = chưa ch�
 ## CI (GitHub Actions, windows-latest, không có GPU – dựng hình bằng SwiftShader)
 
 - [Lần chạy 52784471089](https://github.com/trinhngocninhson/BUS-TRIP-VN/actions/runs/52784471089), bản 1.0.0: typecheck, 31 unit test, build, đóng gói NSIS **PASS**; cài im lặng vào `%LOCALAPPDATA%\Programs\bus-trip-vietnam-3d`, chạy bài tự kiểm tra trên bản đã cài: **15/15 mục PASS** (platform win32, ~7 phút); tạo [Release v1.0.0](https://github.com/trinhngocninhson/BUS-TRIP-VN/releases/tag/v1.0.0) với `BusTripVietnam3D-Setup-1.0.0.exe`, `.blockmap`, `latest.yml` **PASS** (TEST-019, 020, 021).
-- TEST-022 (cập nhật 1.0.0 → 1.0.1 qua trình cập nhật trong ứng dụng): xem lần chạy của bản 1.0.1.
+- [Lần chạy 52786755617](https://github.com/trinhngocninhson/BUS-TRIP-VN/actions/runs/52786755617), bản 1.0.1: bài tự kiểm tra **quá 15 phút → FAIL**, không tạo Release. Không lấy được nhật ký để biết bước nào chậm; đã thêm nhật ký tiến trình.
+- [Lần chạy 52790280253](https://github.com/trinhngocninhson/BUS-TRIP-VN/actions/runs/52790280253), bản 1.0.1: tự kiểm tra **15/15 PASS** trong 445 giây (máy CI dựng hình bằng CPU, chỉ ~0,4 FPS); tạo [Release v1.0.1](https://github.com/trinhngocninhson/BUS-TRIP-VN/releases/tag/v1.0.1). Job cập nhật: bản 1.0.0 đã cài **tự tìm thấy 1.0.1, tải về (kiểm tra SHA-512) và chạy trình cài đặt**; script CI báo lỗi vì đọc file .exe đúng lúc đang bị thay — lỗi của script kiểm tra, đã sửa.
+- [Lần chạy 52792338522](https://github.com/trinhngocninhson/BUS-TRIP-VN/actions/runs/52792338522): tự kiểm tra 1.0.1 **PASS**; job cập nhật: cài bản 1.0.0 từ Release, chạy ứng dụng → ứng dụng báo `available 1.0.1` → `ready` → `installing`, sau đó file đã cài có phiên bản **1.0.1.0** (**TEST-022 PASS**). Job vẫn báo đỏ vì script so `1.0.1.0` với `1.0.1`; đã sửa phép so sánh.
