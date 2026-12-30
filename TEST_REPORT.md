@@ -35,6 +35,7 @@ Ngày 30/12/2026. PASS = đã chạy và có bằng chứng; NOT RUN = chưa ch�
 | TEST-032 | Đường vòng khép kín: hình dạng, độ cao, điểm dừng ở s và s + 4 200 m trùng nhau; chỗ nối không dốc hơn địa hình nơi khác | `Game/tests/game.test.ts` | PASS |
 | TEST-033 | Trong game: chạy qua chỗ nối (s 4 223 m) không có vết nứt; về bến ở s 4 259,6 m giống hệt điểm xuất phát; bản đồ lớn vẽ thành vòng | Playwright + Chromium | PASS |
 | TEST-034 | 40 sự kiện giả lập còn trong hàng đợi lúc chuyển sang LIVE: LIVE không nhận cái nào, cả 40 vào dữ liệu thử; sự kiện giả lập lạc sau khi chuyển bị bỏ (test hỏng trước khi sửa, đạt sau khi sửa) | `Backend/tests/testmode.test.ts` | PASS |
+| TEST-037 | Chuyến mới trống khách; khách cũ phải LÊN XE lại, xe yêu cầu quà phải tặng lại; "Về bến" từ giữa đường đưa lơ xe về bến; mở lại game sau chuyến đã xong thì bắt đầu chuyến mới | Vitest + Playwright | PASS |
 | TEST-036 | Tập hợp check-in: khách xếp hàng 2×5 trước lơ xe, xong thì check-in một lần cho mỗi người, chỉ ở khu tham quan | Vitest + Playwright | PASS |
 | TEST-035 | Chó bên đường: xuất hiện theo nhóm ở đoạn có nhà; dáng đi, ngồi, nằm, chơi đúng; không xuống mặt đường; tự kiểm tra Electron 15/15 | Playwright + Electron | PASS |
 | TEST-023 | Kết nối TikTok LIVE thật | Cần tài khoản và phiên LIVE thật | NOT RUN |

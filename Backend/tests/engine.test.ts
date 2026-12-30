@@ -90,6 +90,22 @@ describe('gameplay', () => {
     e.setPaused(true); clock += 60e3; e.setPaused(false); expect(e.trip().visitEndsAt).toBe(end + 60e3);
   });
 });
+describe('new trip and Về bến', () => {
+  it('TEST-037 nobody carries over: last trip\'s viewers must board again (gift again on a gift-only bus)', () => {
+    const cmds: string[] = []; e.onMessage = (m) => { if (m.type === 'command') cmds.push(m.name); };
+    e.ingest(say('An', 'LÊN XE')); e.ingest(say('Binh', 'LÊN XE')); e.gameStatus('driving');
+    expect(() => e.createTrip('coach', 0)).toThrow('Về bến');
+    const old = e.trip().id; e.resetToStation();
+    expect(cmds.at(-1)).toBe('to_station'); expect(e.trip().id).not.toBe(old); expect(e.trip().status).toBe('boarding'); expect(e.passengers()).toHaveLength(0);
+    e.ingest(say('An', 'hello')); expect(e.passengers()).toHaveLength(0); // chatting alone does not board
+    expect(e.ingest(say('An', 'LÊN XE')).result).toContain('đã có ghế'); expect(e.passengers().map((p) => p.name)).toEqual(['An']);
+    // gift-only bus: the token from a gift is for this trip only
+    rule(); e.createTrip('limousine', 0); expect(e.passengers()).toHaveLength(0);
+    expect(e.ingest(gift('Binh', 5)).result).toBe('TOKEN'); expect(e.ingest(say('Binh', 'LÊN XE')).result).toContain('đã có ghế');
+    e.createTrip('limousine', 0);
+    expect(e.ingest(say('Binh', 'LÊN XE')).result).toContain('chưa đủ điều kiện'); expect(e.passengers()).toHaveLength(0);
+  });
+});
 describe('check-in muster', () => {
   it('TEST-036 checks in everyone the conductor lined up, once, only at the site', () => {
     for (const k of ['An', 'Binh', 'Chi']) e.ingest(say(k, 'LÊN XE'));

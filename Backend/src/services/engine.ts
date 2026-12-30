@@ -71,20 +71,24 @@ export class Engine {
     return { id: t.id, name: t.name, routeId: t.route_id, vehicleId: t.vehicle_id, tier: vehicleById(t.vehicle_id).tier, vipSeats: t.vip_seats, status: t.status, paused: !!t.paused, boardingOpen: !!t.boarding_open,
       emergency: !!t.emergency, visitEndsAt: t.visit_ends_at, stopIndex: t.stop_index, destination: ROUTE.stops[0]!.name, checkpoint: t.checkpoint ? (JSON.parse(t.checkpoint) as TripCheckpoint) : null };
   }
-  createTrip(vehicleId: string, vipSeats: number): number {
+  /** A new, empty trip. Nobody carries over: viewers from the last trip board again with LÊN XE (or a gift for a gift-only bus).
+   *  `force` ends a trip still under way (the admin's "Về bến"). */
+  createTrip(vehicleId: string, vipSeats: number, o: { force?: boolean; command?: 'reset_road' | 'to_station' } = {}): number {
     const v = vehicleById(vehicleId);
     const cur = this.tripRow();
-    if (cur && cur.status !== 'finished' && cur.status !== 'boarding') throw new Error('Chuyến hiện tại chưa kết thúc');
+    if (!o.force && cur && cur.status !== 'finished' && cur.status !== 'boarding') throw new Error('Chuyến hiện tại chưa kết thúc. Dùng "Về bến" để huỷ chuyến này và trở về bến xe.');
     const id = this.db.tx(() => {
-      if (cur) this.db.run("UPDATE trips SET status='finished', finished_at=COALESCE(finished_at,?) WHERE id=?", this.now(), cur.id);
+      if (cur) { this.db.run("UPDATE trips SET status='finished', finished_at=COALESCE(finished_at,?) WHERE id=?", this.now(), cur.id); }
       const r = this.db.run("INSERT INTO trips(name,route_id,vehicle_id,vip_seats,status,created_at) VALUES(?,?,?,?,'boarding',?)", ROUTE.name, ROUTE.id, v.id, Math.min(Math.max(0, vipSeats), v.seats.length), this.now());
       for (const m of MISSIONS) this.db.run('INSERT INTO mission_progress(trip_id,mission_id) VALUES(?,?)', r.id, m.id);
       return r.id;
     });
-    this.onMessage({ type: 'command', name: 'reset_road' });
     this.onChange();
+    this.onMessage({ type: 'command', name: o.command ?? 'reset_road' });
     return id;
   }
+  /** Admin "Về bến": drop the current trip wherever it is (road, visit site) and put the conductor back at the bus station with an empty bus. */
+  resetToStation(): number { const t = this.trip(), id = this.createTrip(t.vehicleId, t.vipSeats, { force: true, command: 'to_station' }); this.toast('Đã huỷ chuyến cũ – lơ xe về bến, xe trống chờ khách mới', 'info'); return id; }
   changeBus(vehicleId: string): void {
     const t = this.trip(), v = vehicleById(vehicleId);
     if (t.status !== 'boarding') throw new Error('Chỉ đổi xe khi đang đón khách');

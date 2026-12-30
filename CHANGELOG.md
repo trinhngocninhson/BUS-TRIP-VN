@@ -1,5 +1,17 @@
 # Thay đổi
 
+## 1.0.11 – 30/12/2026
+- **Nút "Về bến (reset chuyến)"** trong Bảng điều khiển → Điều khiển chuyến. Nhấn nút (có hỏi xác nhận) thì:
+  - Chuyến đang chạy bị huỷ dù xe đang ở đâu (trên đường hay ở chùa).
+  - Lơ xe về bến xe buýt, xe trống khách. Đến cửa xe nhấn E để bắt đầu chuyến mới.
+- **Chuyến mới luôn trống khách**: khách chuyến trước vẫn đi được chuyến sau, nhưng phải thao tác lại:
+  - Xe bình dân hoặc phổ thông: bình luận **LÊN XE**.
+  - Xe yêu cầu quà (cao cấp, VIP): tặng quà lại, vì quà chuyến trước chỉ có giá trị cho chuyến đó.
+  - Chỉ chat bình thường thì không được lên xe.
+- **Sửa lỗi khách cũ hiện lại trên chuyến mới**: game nhận lệnh dựng xe mới trước khi nhận danh sách khách của chuyến mới, nên dựng xe với khách chuyến cũ. Giờ máy chủ gửi trạng thái mới trước rồi mới gửi lệnh.
+- **Tắt game rồi bật lại sau khi chuyến đã kết thúc**: game không chạy lại chuyến cũ nữa mà mở chuyến mới trống ở điểm xuất phát. Chuyến chưa kết thúc vẫn được chơi tiếp như trước. Nếu không muốn đi tiếp, dùng nút "Về bến".
+- **Sửa hộp thoại lỗi "database is not open"** khi nhấn Cài bản cập nhật hoặc tắt game: cửa sổ TikTok đóng sau khi dữ liệu đã đóng, nhưng vẫn cố ghi trạng thái kết nối. Giờ việc ghi này được bỏ qua khi game đang tắt.
+
 ## 1.0.10 – 30/12/2026
 - **Tập hợp check-in (phím G)**: khi cả đoàn đang tham quan, lơ xe (người dẫn đường) nhấn **G** và giơ tay ra hiệu ngay tại chỗ đứng.
   - Hành khách đi tới và xếp hàng ngay ngắn: mỗi hàng 5 người, đứng thẳng hàng quay mặt về lơ xe, và giữ nguyên chỗ đến khi nhấn **G** lần nữa.

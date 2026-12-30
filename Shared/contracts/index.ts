@@ -83,7 +83,7 @@ export type ServerMessage =
   | { type: 'toast'; text: string; level: 'info' | 'good' | 'warn' }
   | { type: 'gift'; name: string; gift: string; count: number; source: EventSource }
   | { type: 'command'; name: GameCommand; args?: Record<string, unknown> };
-export type GameCommand = 'reload' | 'preflight' | 'start' | 'photo' | 'test_destination' | 'test_return' | 'reload_destination' | 'emergency_return' | 'benchmark' | 'gather' | 'door' | 'reset_road';
+export type GameCommand = 'reload' | 'preflight' | 'start' | 'photo' | 'test_destination' | 'test_return' | 'reload_destination' | 'emergency_return' | 'benchmark' | 'gather' | 'door' | 'reset_road' | 'to_station';
 
 export type GameAction =
   | 'talk_driver' | 'inspect_row' | 'greet_passenger' | 'announce' | 'door_open_at_stop' | 'place_sign' | 'pickup_item'

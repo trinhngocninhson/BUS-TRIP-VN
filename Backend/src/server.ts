@@ -44,7 +44,8 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
     // A new test data set starts with the live settings so the rehearsal matches the show.
     if (fresh && seedSettings) engine.updateSettings(structuredClone(seedSettings));
     engine.onChange = () => { pending ??= setTimeout(() => { pending = null; broadcast({ type: 'snapshot', data: snap() }); }, 80); };
-    engine.onMessage = broadcast;
+    // A command acts on the latest state (e.g. reset_road right after a new trip): send the pending snapshot first.
+    engine.onMessage = (m) => { if (m.type === 'command' && pending) { clearTimeout(pending); pending = null; broadcast({ type: 'snapshot', data: snap() }); } broadcast(m); };
     return { mode, db, engine, avatars: new AvatarCache(db, join(dir, 'avatars')), photoDir };
   };
   let w = openWorld('live');

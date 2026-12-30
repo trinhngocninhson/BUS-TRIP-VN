@@ -37,6 +37,7 @@ const game = (n: Parameters<Engine['onMessage']>[0] & { type: 'command' }) => de
 
 /** Every admin button maps to exactly one validated, audited command. */
 export const COMMANDS = {
+  'trip.reset': def(none, (c) => c.engine.resetToStation()),
   'trip.create': def(z.object({ vehicleId: z.string(), vipSeats: z.number().int().min(0).max(40).default(0) }), (c, a) => c.engine.createTrip(a.vehicleId, a.vipSeats)),
   'trip.start': def(none, (c) => c.engine.startTrip()),
   'trip.pause': def(none, (c) => c.engine.setPaused(true)),
