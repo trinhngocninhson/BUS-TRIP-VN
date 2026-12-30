@@ -93,4 +93,6 @@ export type ClientMessage =
   | { type: 'scene'; state: string; log?: string }
   | { type: 'telemetry'; s: number; speed: number; fps: number; quality: string }
   | { type: 'status'; status: TripStatus }
-  | { type: 'checkpoint'; data: TripCheckpoint };
+  | { type: 'checkpoint'; data: TripCheckpoint }
+  /** The conductor ended a check-in muster: these passengers stood in line. */
+  | { type: 'checkin_group'; userIds: number[] };

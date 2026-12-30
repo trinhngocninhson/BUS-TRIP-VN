@@ -300,6 +300,11 @@ export class Engine {
       case 'mission': return `nhiệm vụ: ${this.missions().find((m) => m.status === 'active' && m.type !== 'conductor')?.title ?? 'đã hoàn thành hết'} (chuyến ${t.id})`;
     }
   }
+  /** Conductor's muster at the site: everyone who stood in line is checked in (same rules as the CHECKIN comment). */
+  groupCheckin(userIds: number[]): number {
+    let n = 0, why = ''; for (const id of new Set(userIds)) { const r = this.checkin(id); if (r === 'check-in thành công!') n++; else why ||= r; }
+    this.toast(n ? `Tập hợp xong: ${n} khách đã check-in` : `Tập hợp xong: không có lượt check-in mới (${why || 'không có khách'})`, n ? 'good' : 'info'); this.onChange(); return n;
+  }
   private checkin(userId: number): string {
     const t = this.trip();
     if (t.status !== 'exploring' && t.status !== 'gathering') return 'chưa tới điểm tham quan';

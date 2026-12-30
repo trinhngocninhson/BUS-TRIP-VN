@@ -1,5 +1,12 @@
 # Thay đổi
 
+## 1.0.10 – 30/12/2026
+- **Tập hợp check-in (phím G)**: khi cả đoàn đang tham quan, lơ xe (người dẫn đường) nhấn **G** và giơ tay ra hiệu ngay tại chỗ đứng.
+  - Hành khách đi tới và xếp hàng ngay ngắn: mỗi hàng 5 người, đứng thẳng hàng quay mặt về lơ xe, và giữ nguyên chỗ đến khi nhấn **G** lần nữa.
+  - Trên màn hình có dòng "Đang tập hợp check-in: x/y khách đã vào hàng".
+  - Nhấn **G** lần nữa để xong: mọi người đã vào hàng được check-in (tính vào nhiệm vụ "Cả đoàn đạt 5 lượt check-in"), rồi tản ra tham quan tiếp.
+- **Gợi ý cách làm nhiệm vụ**: dưới mỗi nhiệm vụ của lơ xe có dòng chữ vàng nhỏ ghi cách làm, ví dụ "Cầm micro thông báo – Nhấn phím T". Nhấn **Tab** để xem tất cả nhiệm vụ.
+
 ## 1.0.9 – 30/12/2026
 - **Dòng chat dễ đọc hơn**: mỗi dòng ghi *Tên* (vàng), sau đó là ID người xem trong ngoặc, dấu ":" rồi đến nội dung, ví dụ *Mai Anh (@mai_anh.99): lên xe*. Nếu khung chat TikTok có hiện @ID thì dùng @ID; nếu không thì dùng số ID của người xem trong game. Các dòng cách nhau rõ hơn.
 - **Sửa lỗi đọc chat TikTok dính chữ** (ví dụ "Sống tích cực hơn đi bạnHostCHỤP ẢNH"):

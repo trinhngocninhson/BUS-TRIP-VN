@@ -5,7 +5,7 @@ import { Human, type Gesture } from './human.ts';
 
 const COLORS: Record<TierId, string> = { free: '#e9e5da', standard: '#8fd0a8', premium: '#f0c257', vip: '#ff8f6b' };
 export interface Waypoint { x: number; z: number; next: number[]; spot?: 'photo' | 'pray' | 'look' }
-interface Entry { p: Passenger; h: Human; tag: THREE.Sprite; tagKey: string; bubble: THREE.Sprite | null; queue: string[]; bubbleT: number; gestT: number; path: THREE.Vector3[]; leaving: boolean; wp: number; wait: number; bye?: number }
+interface Entry { p: Passenger; h: Human; tag: THREE.Sprite; tagKey: string; bubble: THREE.Sprite | null; queue: string[]; bubbleT: number; gestT: number; path: THREE.Vector3[]; leaving: boolean; wp: number; wait: number; bye?: number; lined?: boolean }
 const FONT = '"Segoe UI", "Noto Sans", Arial, sans-serif';
 function sprite(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void): THREE.Sprite { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, fog: false })); s.renderOrder = 20; return s; }
 const kill = (s: THREE.Sprite | null): void => { if (s) { s.material.map?.dispose(); s.material.dispose(); s.removeFromParent(); } };
@@ -16,6 +16,25 @@ export function faceYaw(root: THREE.Object3D, at: THREE.Vector3, cam: THREE.Vect
 export class PassengerManager {
   private map = new Map<number, Entry>(); private bus: Bus | null = null; private field: { root: THREE.Object3D; wps: Waypoint[]; ground: (x: number, z: number, y: number) => number | null } | null = null; private images = new Map<number, HTMLImageElement | null>();
   showTags = true; maxBubbles = 8; bubbleSeconds = 6; /** Photo mode: visitors near the camera stop, face it and strike a pose. */ posing = false; /** End of trip: everyone has got off; the snapshot no longer brings them back. */ alighted = false;
+  /** Check-in muster: the conductor's position and facing (world). Visitors walk over and stand in neat rows of five facing him. */
+  muster: { x: number; z: number; yaw: number } | null = null;
+  /** User ids of visitors already standing in their place in the line. */
+  get lined(): number[] { const out: number[] = []; for (const [id, e] of this.map) if (e.lined) out.push(id); return out; }
+  setMuster(m: { x: number; z: number; yaw: number } | null): void { this.muster = m; for (const e of this.map.values()) { e.lined = false; if (!m) { e.wait = 0.3 + Math.random() * 1.5; e.h.gesture = 'none'; } } }
+  /** Place number k of n in the line: rows of five, 2.2 m in front of the conductor, 0.85 m apart, 1 m between rows. */
+  slot(k: number, n: number, out = new THREE.Vector3()): THREE.Vector3 {
+    const m = this.muster!, row = Math.floor(k / 5), inRow = Math.min(5, n - row * 5), c = (k % 5) - (inRow - 1) / 2, fx = -Math.sin(m.yaw), fz = -Math.cos(m.yaw), rx = Math.cos(m.yaw), rz = -Math.sin(m.yaw), d = 2.2 + row * 1.0;
+    return out.set(m.x + fx * d + rx * c * 0.85, 0, m.z + fz * d + rz * c * 0.85);
+  }
+  private toSlot(e: Entry, dt: number, k: number, n: number): void {
+    const f = this.field!, r = e.h.root, w = f.root.worldToLocal(this.slot(k, n)), dx = w.x - r.position.x, dz = w.z - r.position.z, d = Math.hypot(dx, dz);
+    if (d < 0.12) { // in place: stand still, face the conductor
+      e.lined = true; e.h.pose = 'stand'; const want = this.muster!.yaw + Math.PI; let a = want - r.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); r.rotation.y += a * Math.min(1, dt * 5);
+      if (e.h.gesture === 'pose' || e.h.gesture === 'pray' || e.h.gesture === 'photo') e.h.gesture = 'none'; return; }
+    e.lined = false; e.wait = 0; const v = d > 3 ? 2.4 : 1.2; e.h.pose = 'walk'; e.h.walkSpeed = v; e.h.gesture = 'none';
+    const want = Math.atan2(-dx, -dz); let a = want - r.rotation.y; a = Math.atan2(Math.sin(a), Math.cos(a)); r.rotation.y += a * Math.min(1, dt * 8);
+    const st = Math.min(d, v * dt); r.position.x += (dx / d) * st; r.position.z += (dz / d) * st; r.position.y = f.ground(r.position.x, r.position.z, r.position.y + 0.5) ?? r.position.y;
+  }
   constructor(private avatarUrl: (id: number) => string) {}
   get count(): number { return this.map.size; }
   get entries(): IterableIterator<Entry> { return this.map.values(); }
@@ -58,12 +77,13 @@ export class PassengerManager {
   gesture(g: Gesture, sec = 4): void { for (const e of this.map.values()) { e.h.gesture = g; e.gestT = sec + Math.random(); } }
   update(dt: number, cam: THREE.Vector3, animEvery: number, frame: number, gathering: boolean): void {
     let live = 0; for (const e of this.map.values()) if (e.bubble) live++;
-    let i = 0; const wp = new THREE.Vector3();
+    let i = 0, slotK = 0; const wp = new THREE.Vector3(), nLine = this.muster ? [...this.map.values()].filter((e) => !e.leaving).length : 0;
     for (const [id, e] of this.map) {
       const r = e.h.root; r.getWorldPosition(wp); const dist = wp.distanceTo(cam);
       if (e.leaving && e.wait > 0 && e.path.length) e.wait -= dt;
       else if (e.path.length) { const t = e.path[0]!, d = t.clone().sub(r.position), l = d.length(), step = dt * 1.5; e.h.pose = 'walk'; e.h.walkSpeed = 1.3; if (Math.hypot(d.x, d.z) > 0.02) r.rotation.y = Math.atan2(-d.x, -d.z); if (l <= step) { r.position.copy(t); e.path.shift(); if (!e.path.length) { if (e.leaving && e.bye) { e.h.pose = 'stand'; e.h.gesture = 'wave'; e.gestT = 99; r.rotation.y = Math.PI / 2; /* face the bus */ } else if (e.leaving) { this.remove(id); continue; } else this.seat(e); } } else r.position.addScaledVector(d, step / l); }
       else if (e.leaving && e.bye) { e.h.pose = 'stand'; e.h.gesture = 'wave'; if ((e.bye -= dt) <= 0) { this.remove(id); continue; } }
+      else if (this.field && this.muster && !e.leaving) { this.toSlot(e, dt, slotK++, nLine); if (e.lined) e.gestT = Math.max(e.gestT, 1); }
       else if (this.field && this.posing && !gathering && dist < 18) { e.h.pose = 'stand'; e.h.gesture = 'pose'; e.gestT = 0.5; e.h.faceYaw = faceYaw(r, wp, cam); }
       else if (this.field) this.roam(e, dt, gathering, i);
       if (e.h.gesture === 'pose' && !(this.posing && this.field && dist < 18 && !gathering)) e.gestT = 0;

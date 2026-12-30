@@ -22,6 +22,7 @@ const clientSchema = z.discriminatedUnion('type', [
   z.object({ type: z.literal('scene'), state: z.string().max(60), log: z.string().max(500).optional() }),
   z.object({ type: z.literal('telemetry'), s: num, speed: num, fps: num, quality: z.string().max(10) }),
   z.object({ type: z.literal('status'), status: z.enum(['boarding', 'driving', 'exploring', 'gathering', 'finished']) }),
+  z.object({ type: z.literal('checkin_group'), userIds: z.array(z.number().int().positive()).max(500) }),
   z.object({ type: z.literal('checkpoint'), data: z.object({ tripId: num, routeId: z.string(), roadS: num, stopIndex: num, elapsed: num, vehicleId: z.string(), seats: z.record(z.string(), num), player: z.object({ x: num, y: num, z: num, yaw: num }), savedAt: num }) }),
 ]);
 
@@ -147,6 +148,7 @@ export async function startServer(o: ServerOptions): Promise<RunningServer> {
           const m = clientSchema.parse(JSON.parse(String(raw))) as ClientMessage;
           if (m.type === 'action') w.engine.gameAction(m.action, m.key);
           else if (m.type === 'status') w.engine.gameStatus(m.status);
+          else if (m.type === 'checkin_group') w.engine.groupCheckin(m.userIds);
           else if (m.type === 'checkpoint') w.engine.saveCheckpoint(m.data);
           else if (m.type === 'telemetry') w.engine.telemetry = m;
           else { w.engine.scene = m.state; if (m.log) w.engine.log('info', 'scene', m.log); w.engine.onChange(); }

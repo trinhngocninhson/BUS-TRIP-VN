@@ -90,6 +90,17 @@ describe('gameplay', () => {
     e.setPaused(true); clock += 60e3; e.setPaused(false); expect(e.trip().visitEndsAt).toBe(end + 60e3);
   });
 });
+describe('check-in muster', () => {
+  it('TEST-036 checks in everyone the conductor lined up, once, only at the site', () => {
+    for (const k of ['An', 'Binh', 'Chi']) e.ingest(say(k, 'LÊN XE'));
+    const ids = e.passengers().map((p) => p.userId);
+    expect(e.groupCheckin(ids)).toBe(0); // still boarding: not at the site yet
+    e.gameStatus('driving'); e.gameStatus('exploring');
+    expect(e.groupCheckin([...ids, ids[0]!, 9999])).toBe(3); // duplicates and unknown ids ignored
+    expect(e.groupCheckin(ids)).toBe(0);
+    expect(e.snapshot().missions.find((m) => m.id === 'checkins')!.progress).toBe(3);
+  });
+});
 describe('storage', () => {
   it('TEST-024 passport survives restart', () => {
     e.ingest(say('An', 'LÊN XE')); e.gameStatus('driving'); e.gameStatus('finished'); db.close();
