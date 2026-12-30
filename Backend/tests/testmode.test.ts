@@ -24,7 +24,7 @@ describe('test mode', () => {
     let st = await state(); expect(st.mode).toBe('test'); expect(st.passengers).toHaveLength(0); expect(st.settings.visitSeconds).toBe(300);
 
     expect((await post('test.simStart', { viewers: 4, perMinute: 600, gifts: false })).status).toBe(200);
-    await wait(2600);
+    for (let i = 0; i < 100 && (await state()).passengers.length < 4; i++) await wait(100); // joins are staggered ~0.45 s apart
     st = await state(); expect(st.sim.running).toBe(true); expect(st.passengers.length).toBe(4);
     expect(st.passengers.every((p) => p.source === 'SIMULATOR' && p.name.includes('(thử)'))).toBe(true);
     expect((await post('test.preflight')).body.error).toMatch(/game/); // needs the game window
@@ -42,5 +42,5 @@ describe('test mode', () => {
     st = await state(); expect(st.mode).toBe('test'); expect(st.passengers).toHaveLength(0);
     await post('mode.set', { mode: 'live' }); expect((await state()).passengers).toHaveLength(1);
     await s.close();
-  });
+  }, 30000); // starts and restarts a real server several times; slow on a busy CPU
 });

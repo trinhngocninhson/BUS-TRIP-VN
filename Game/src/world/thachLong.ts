@@ -31,7 +31,7 @@ export class ThachLongWorld implements World {
   readonly id = 'thach_long'; readonly root = new THREE.Group(); readonly spawn = new THREE.Vector3(2, 0, 60);
   readonly infos: InfoPoint[] = []; readonly signSpot = new THREE.Vector3(-5, 0, 50); readonly photoSpot = new THREE.Vector3(0, TERR_Y, -9); readonly caveSpot = new THREE.Vector3(0, TERR_Y, CAVE_Z - 6);
   private wheel = new THREE.Group(); private spinV = 0.12; private candles: THREE.PointLight[] = []; private solids: { x: number; z: number; r: number }[] = [];
-  readonly waypoints: Waypoint[] = [{ x: 0, z: 56, next: [1] }, { x: 0, z: 46, next: [0, 2] }, { x: 0, z: 34, next: [1, 3], spot: 'look' }, { x: 0, z: 23, next: [2, 4] }, { x: 0, z: -8, next: [3, 5, 6] }, { x: -7, z: -15, next: [4, 7], spot: 'photo' }, { x: 7, z: -15, next: [4, 8], spot: 'photo' }, { x: -8, z: -29, next: [5, 9], spot: 'photo' }, { x: 8, z: -29, next: [6, 9], spot: 'look' }, { x: 0, z: -35, next: [7, 8, 10] }, { x: pathX(-60), z: -60, next: [9, 11], spot: 'photo' }, { x: pathX(-90), z: -90, next: [10, 12] }, { x: 0, z: -111, next: [11, 13], spot: 'photo' }, { x: 1, z: CAVE_Z - 9, next: [12, 14] }, { x: 2.2, z: CAVE_Z - 18, next: [13], spot: 'pray' }];
+  readonly waypoints: Waypoint[] = [{ x: 0, z: 56, next: [1] }, { x: 0, z: 46, next: [0, 2] }, { x: 0, z: 34, next: [1, 3], spot: 'look' }, { x: 0, z: 23, next: [2, 4] }, { x: 0, z: -8, next: [3, 5, 6] }, { x: -7, z: -15, next: [4, 7], spot: 'photo' }, { x: 7, z: -15, next: [4, 8], spot: 'photo' }, { x: -8, z: -29, next: [5, 9], spot: 'photo' }, { x: 8, z: -29, next: [6, 9], spot: 'look' }, { x: 0, z: -35, next: [7, 8, 10] }, { x: pathX(-60), z: -60, next: [9, 11, 15], spot: 'photo' }, { x: pathX(-90), z: -90, next: [10, 12, 15] }, { x: 0, z: -111, next: [11, 13], spot: 'photo' }, { x: 1, z: CAVE_Z - 9, next: [12, 14] }, { x: 2.2, z: CAVE_Z - 18, next: [13], spot: 'pray' }, { x: CONE.x - CONE.r - 3, z: CONE.z, next: [10, 11, 16] }, { x: CONE.x - 7, z: CONE.z, next: [15], spot: 'look' }];
   private terr: THREE.MeshStandardMaterial;
   constructor(private q: QualityProfile) { this.root.name = 'ThachLongWorld'; this.terr = terrainMaterial(0.02); this.terr.userData = {}; }
   async load(progress: (n: number, total: number) => void, signal: AbortSignal): Promise<void> {
@@ -102,12 +102,40 @@ export class ThachLongWorld implements World {
   private lungta(): void {
     const { r, h, x, z } = CONE, g = new THREE.Group(); g.position.set(x, TERR_Y, z); const strands = this.q.level === 'LOW' ? 110 : 190, rows = 46, P: number[] = [], U: number[] = [], C: number[] = [], N: number[] = [], R = rng(9), pal = ['#e8b50f', '#cf2a1e', '#f0ede4', '#2f62b4', '#ee7f1a', '#e8b50f', '#cf2a1e', '#f0ede4', '#3b78c9', '#ee7f1a'].map((c) => new THREE.Color(c));
     const prof = (t: number): [number, number] => { const e = Math.pow(t, 0.93); return [r * (0.012 + 0.988 * e) - Math.sin(t * Math.PI) * 0.9, h * (1 - t) + 0.5 * t]; };
-    for (let s = 0; s < strands; s++) { const a = (s / strands) * Math.PI * 2, da = (Math.PI * 2) / strands; for (let k = 0; k < rows; k++) { const t = (k + 0.5) / rows, [q, y] = prof(t), [q2, y2] = prof((k + 1.25) / rows), wd = Math.min(0.46, q * da * 0.6 + 0.05); if (q * da < 0.12 && s % 3) continue; const band = t < 0.74 ? pal[Math.floor(t * 21) % pal.length]! : pal[(s * 7 + k * 3) % pal.length]!, c = band.clone().multiplyScalar(0.78 + R() * 0.3), ca = Math.cos(a), sa = Math.sin(a), tx = -sa, tz = ca, j = (R() - 0.5) * 0.12;
+    // Entrance faces the walkway (−x). Inside the gate window the strands stop above the doorway.
+    const GA = Math.PI, GW = 1.8, GH = 3.4, TOP = 0.42, inGate = (a: number, q: number, pad = 0): boolean => Math.cos(a - GA) > 0 && Math.abs(Math.sin(a - GA)) * q < GW + pad;
+    for (let s = 0; s < strands; s++) { const a = (s / strands) * Math.PI * 2, da = (Math.PI * 2) / strands; for (let k = 0; k < rows; k++) { const t = (k + 0.5) / rows, [q, y] = prof(t), [q2, y2] = prof((k + 1.25) / rows), wd = Math.min(0.46, q * da * 0.6 + 0.05); if (t < TOP || (q * da < 0.12 && s % 3) || (y2 < GH + 0.35 && inGate(a, q, 0.3))) continue; const band = t < 0.74 ? pal[Math.floor(t * 21) % pal.length]! : pal[(s * 7 + k * 3) % pal.length]!, c = band.clone().multiplyScalar(0.78 + R() * 0.3), ca = Math.cos(a), sa = Math.sin(a), tx = -sa, tz = ca, j = (R() - 0.5) * 0.12;
         const A = [ca * q + tx * wd, y + j, sa * q + tz * wd], B = [ca * q - tx * wd, y + j, sa * q - tz * wd], D = [ca * q2 + tx * wd, y2 + j, sa * q2 + tz * wd], E = [ca * q2 - tx * wd, y2 + j, sa * q2 - tz * wd];
         for (const [v, u] of [[A, [1, 1]], [D, [1, 0]], [B, [0, 1]], [B, [0, 1]], [D, [1, 0]], [E, [0, 0]]] as [number[], number[]][]) { P.push(...v); U.push(...u); C.push(c.r, c.g, c.b); N.push(ca * 0.75, 0.66, sa * 0.75); } } }
     const geo = new THREE.BufferGeometry(); for (const [k, v, n] of [['position', P, 3], ['uv', U, 2], ['color', C, 3], ['normal', N, 3]] as [string, number[], number][]) geo.setAttribute(k, new THREE.Float32BufferAttribute(v, n));
     g.add(mesh(geo, flagCloth(new THREE.MeshStandardMaterial({ vertexColors: true, side: THREE.DoubleSide, roughness: 0.85 }))));
-    const b = new Builder().cyl(0.09, 0.2, h + 0.9, 0, (h + 0.9) / 2, 0, '#b8bcbf', 14).sph(0.24, 0, h + 0.9, 0, '#c9301f').cyl(0.02, 0.1, 0.8, 0, h + 1.4, 0, '#d9a430', 10); for (let k = 0; k < 40; k++) { const a = (k / 40) * 6.283; b.cyl(0.05, 0.06, 1.0, Math.cos(a) * r, 0.4, Math.sin(a) * r, '#8d8272', 8); } b.add(new THREE.TorusGeometry(r, 0.035, 6, 90), '#9ba0a3', at(0, 0.72, 0, Math.PI / 2)); g.add(mesh(b.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.4 }))); this.root.add(g); this.solids.push({ x, z, r: r + 0.6 });
+    // Upper part: Vietnamese flags (red field, yellow five-pointed star) overlapping like scales, hung from their top edge.
+    const flagTex = canvasTex(192, 128, (c) => { c.fillStyle = '#da251d'; c.fillRect(0, 0, 192, 128); c.fillStyle = '#ffde00'; c.beginPath(); for (let k = 0; k < 10; k++) { const rr = k % 2 ? 38.4 * 0.382 : 38.4, an = -Math.PI / 2 + (k * Math.PI) / 5; c.lineTo(96 + Math.cos(an) * rr, 64 + Math.sin(an) * rr); } c.closePath(); c.fill(); });
+    const flagMat = flagCloth(new THREE.MeshStandardMaterial({ map: flagTex, side: THREE.DoubleSide, roughness: 0.8 })), scale = new THREE.PlaneGeometry(0.9, 0.6, 3, 2).translate(0, -0.3, 0), ms: THREE.Matrix4[] = [];
+    const n = this.q.level === 'LOW' ? 15 : 22, T = new THREE.Vector3(), Up = new THREE.Vector3(), Nn = new THREE.Vector3();
+    for (let i = 0; i < n; i++) { const t = 0.035 + (i / (n - 1)) * (TOP + 0.03 - 0.035), [q, y] = prof(t), [q0, y0] = prof(t - 0.01), cnt = Math.max(4, Math.floor((Math.PI * 2 * q) / 0.66));
+      for (let k = 0; k < cnt; k++) { const a = ((k + (i % 2) * 0.5) / cnt) * Math.PI * 2, ca = Math.cos(a), sa = Math.sin(a); T.set(-sa, 0, ca); Up.set(ca * (q0 - q), y0 - y, sa * (q0 - q)).normalize(); Nn.crossVectors(T, Up); if (Nn.x * ca + Nn.z * sa < 0) { T.negate(); Nn.negate(); }
+        const m = new THREE.Matrix4().makeBasis(T, Up, Nn); m.scale(new THREE.Vector3(1, 1, 1).multiplyScalar(0.92 + R() * 0.16)); m.setPosition(ca * (q + 0.08), y + 0.03, sa * (q + 0.08)); ms.push(m); } }
+    // Crown: a large flag on the mast and a ring of flags fanned out around the apex.
+    const pole = new THREE.PlaneGeometry(1.2, 0.8, 4, 2).translate(0.6, -0.4, 0);
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2, tilt = 0.6, px = Math.cos(a) * Math.sin(tilt) * 3.4, py = h + 0.4 + Math.cos(tilt) * 3.4, pz = Math.sin(a) * Math.sin(tilt) * 3.4; ms.push(new THREE.Matrix4().compose(new THREE.Vector3(px, py, pz), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, -a, 0)), new THREE.Vector3(1.6, 1.6, 1))); }
+    g.add(instanced(scale, flagMat, ms.slice(0, ms.length - 8)), instanced(pole, flagMat, ms.slice(-8)));
+    const big = mesh(new THREE.PlaneGeometry(3.6, 2.4, 8, 4).translate(1.8, -1.2, 0), flagMat); big.position.set(0.1, h + 6.4, 0); g.add(big);
+    const b = new Builder().cyl(0.09, 0.2, h + 6.5, 0, (h + 6.5) / 2, 0, '#b8bcbf', 14).sph(0.14, 0, h + 6.55, 0, '#d9a430');
+    for (let k = 0; k < 8; k++) { const a = (k / 8) * Math.PI * 2, tilt = 0.6, d = new THREE.Vector3(Math.cos(a) * Math.sin(tilt), Math.cos(tilt), Math.sin(a) * Math.sin(tilt)); b.add(new THREE.CylinderGeometry(0.03, 0.04, 3.5, 6), '#c9cdd0', new THREE.Matrix4().compose(d.clone().multiplyScalar(1.75).add(new THREE.Vector3(0, h + 0.4, 0)), new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), d), new THREE.Vector3(1, 1, 1))); }
+    for (let k = 0; k < 40; k++) { const a = (k / 40) * 6.283; if (!inGate(a, r, 0.4)) b.cyl(0.05, 0.06, 1.0, Math.cos(a) * r, 0.4, Math.sin(a) * r, '#8d8272', 8); }
+    const gap = Math.asin((GW + 0.4) / r); b.add(new THREE.TorusGeometry(r, 0.035, 6, 90, Math.PI * 2 - gap * 2).rotateX(Math.PI / 2).rotateY(-(GA + gap)), '#9ba0a3', at(0, 0.72, 0));
+    g.add(mesh(b.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, metalness: 0.4 })));
+    // Gate: red pillars with gold caps and a lintel, set into the skirt of strands.
+    const gb = new Builder(), gx = -r + 0.6;
+    for (const sz of [-1, 1]) { gb.box(0.5, 0.3, 0.5, gx, 0.15, sz * (GW + 0.25), '#cfc8b9').box(0.36, GH + 0.5, 0.36, gx, (GH + 0.5) / 2, sz * (GW + 0.25), '#b9322a').box(0.5, 0.16, 0.5, gx, GH + 0.58, sz * (GW + 0.25), '#d9a430').sph(0.14, gx, GH + 0.8, sz * (GW + 0.25), '#d9a430'); }
+    gb.box(0.4, 0.32, GW * 2 + 1.0, gx, GH + 0.3, 0, '#8b2a1c').box(0.46, 0.08, GW * 2 + 1.2, gx, GH + 0.5, 0, '#d9a430');
+    g.add(mesh(gb.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55 })));
+    const plaque = sign(['THÁP CỜ LUNGTA'], 2.6, 0.42, '#8b2a1c', '#f6d28a', 0); plaque.position.set(gx - 0.22, GH - 0.25, 0); plaque.rotation.y = -Math.PI / 2; g.add(plaque);
+    this.root.add(g);
+    // Walls of the skirt: rings of solids everywhere except the doorway, so the inside is reachable only through the gate.
+    for (const rr of [r - 0.1, r - 0.8, r - 1.5]) { const step = 1.1 / rr; for (let a = 0; a < Math.PI * 2; a += step) if (!inGate(a, rr, 0.1)) this.solids.push({ x: x + Math.cos(a) * rr, z: z + Math.sin(a) * rr, r: 0.65 }); }
+    this.solids.push({ x, z, r: 0.45 });
   }
   // Photo 2 – small yellow-tiled two-tier pavilion left of the terrace.
   private pavilion(): void {
@@ -149,7 +177,7 @@ export class ThachLongWorld implements World {
     const add = (id: string, x: number, z: number, y: number, ry: number, title: string, text: string): void => { const s = sign([title], 1.5, 0.75, '#5b2a1c', '#f6e6c3', 1.05); s.position.set(x, y, z); s.rotation.y = ry; this.root.add(s); this.infos.push({ id, pos: new THREE.Vector3(x, y, z), label: title, text }); this.solids.push({ x, z, r: 0.5 }); };
     add('intro', 4.4, 31, 0, -0.3, 'CHÙA THẠCH LONG', 'Chùa Thạch Long (Chùa Cao Kỳ, Chùa Hang) ở xã Tân Kỳ, tỉnh Thái Nguyên – trước đây là xã Cao Kỳ, huyện Chợ Mới, tỉnh Bắc Kạn; cách Quốc lộ 3 khoảng 400 m. Di tích lịch sử – văn hoá cấp tỉnh năm 2011.');
     add('wheel', 5.6, -16, TERR_Y, -0.4, 'KINH LUÂN', 'Kinh luân được báo chí ghi nhận cao khoảng 12,5 m, đường kính 5,8 m, nặng khoảng 40 tấn.');
-    add('lungta', -13.2, -56, TERR_Y, 0.9, 'THÁP CỜ LUNGTA', 'Tháp cờ Lungta nhiều màu; theo thông tin nhà chùa, tổng chiều dài các dây cờ hơn 8 km.');
+    add('lungta', -13.2, -56, TERR_Y, 0.9, 'THÁP CỜ LUNGTA', 'Tháp cờ Lungta nhiều màu; theo thông tin nhà chùa, tổng chiều dài các dây cờ hơn 8 km. Trong bản game có cổng để đi vào dưới tháp, phần trên phủ cờ Tổ quốc (thiết kế của game, không phải hiện trạng đã khảo sát).');
     add('cave', 6.2, -109, TERR_Y, -0.5, 'HANG THẠCH LONG', '"Thạch Long" nghĩa là rồng đá: cửa hang được mô tả giống miệng rồng đang mở. Chùa có hai khu Chùa Thượng và Chùa Mẫu. Bố cục trong hang của bản game là phỏng dựng, chưa đo đạc thực địa.');
     const s = sign(['KHU VỰC DỰNG CHO GAME', 'Không phải bãi xe thực tế'], 3.2, 1.2); s.position.set(13, 0, 48.5); this.root.add(s);
   }
@@ -166,6 +194,7 @@ export class ThachLongWorld implements World {
     if (z > STAIR.z0) return Math.abs(x) < (z > 43 ? 2.3 : 8) ? 0.03 : null;
     if (z > STAIR.z1) return Math.abs(x) < STAIR.w - 0.15 ? flat(x, z) + 0.05 : null;
     if (z > -38.3) { const rail = z > -6.4 || z < -37.6; return Math.abs(x) < (rail ? 2.7 : 16.6) ? TERR_Y + 0.02 : null; }
+    if (Math.hypot(x - CONE.x, z - CONE.z) < CONE.r + 3) return TERR_Y; // flag tower pad; its skirt is walled by solids except at the gate
     if (z > CAVE_Z + 3) { const w = z < CAVE_Z + 14 ? 5.5 : 3.6; return Math.abs(x - pathX(z)) < w ? TERR_Y : null; }
     const t = (CAVE_Z - z + 4) / (CAVE_L + 4); if (t > 0.9) return null; const c = cave(t); return Math.abs(x - c.cx) < c.w - 2.3 ? TERR_Y + c.y : null;
   }

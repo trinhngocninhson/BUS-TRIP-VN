@@ -23,6 +23,8 @@ export class Simulator {
   private word(k: keyof Engine['settings']['keywords']): string { const l = this.engine().settings.keywords[k]; return l[Math.floor(this.rnd() * l.length)] ?? ''; }
   private step(): void {
     const e = this.engine(), who = this.names[Math.floor(this.rnd() * this.names.length)]!, r = this.rnd(), vote = e.snapshot().vote;
+    // A viewer without a seat keeps asking to board (its first request can be rate-limited behind its own chat).
+    if (!e.passengers().some((p) => p.name === who)) return this.emit(who, this.word('join'));
     if (vote?.status === 'open' && r < 0.35) return this.emit(who, `${this.word('vote')} ${vote.options[Math.floor(this.rnd() * vote.options.length)]!.code}`);
     if (this.view.gifts && r < 0.08) { const rule = e.db.get<{ gift: string; min_count: number }>('SELECT gift,min_count FROM gift_rules WHERE active=1 ORDER BY RANDOM() LIMIT 1'); return this.emit(who, '', { giftId: rule?.gift ?? 'Hoa hồng', name: rule?.gift ?? 'Hoa hồng', count: rule?.min_count ?? 1, final: true }); }
     if (r < 0.18) return this.emit(who, this.word('checkin'));

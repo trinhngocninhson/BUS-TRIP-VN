@@ -9,7 +9,7 @@ Trục chính hướng Bắc → Nam (z giảm dần), đơn vị mét.
 | Lối vào, bảng giới thiệu | 24 → 44 | Lối lát gạch, bảng thông tin |
 | Cầu thang gạch đỏ | 24 → −6 | Lên cao ~9 m, lan can trắng |
 | Sân kinh luân | −6 → −38 | Kinh luân Ø 5,8 m, cao 12,5 m (z = −22), chòi mái vàng, lan can |
-| Lối vòng tháp cờ | −38 → −110 | Tháp cờ Lungta (bán kính 17 m, cao 21 m) |
+| Lối vòng tháp cờ | −38 → −110 | Tháp cờ Lungta (bán kính 17 m, cao 21 m). Cổng hướng ra lối đi (phía tây), bên trong đi được. Khoảng 40% phía trên phủ cờ Việt Nam xếp như vảy, cờ lớn trên đỉnh: thiết kế theo yêu cầu, không phải hiện trạng đã khảo sát |
 | Cửa hang “miệng rồng” | −116 | Vách đá, nhũ đá như răng rồng |
 | Trong hang, ban thờ | −116 → −160 | Bậc đá, ban thờ, nến, lư hương |
 

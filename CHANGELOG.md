@@ -1,5 +1,10 @@
 # Thay đổi
 
+## 1.0.3 – 30/12/2026
+- Chùa Thạch Long: tháp cờ Lungta có **cổng** (cột đỏ, mũ vàng, biển *THÁP CỜ LUNGTA*) để đi vào bên dưới chóp, giữa các dây cờ nhiều màu. Bên trong đi lại được, có trụ giữa; khách tham quan cũng có thể đi vào.
+- Phần trên của tháp đổi thành **rất nhiều cờ Việt Nam** xếp chồng lên nhau như vảy, có cờ lớn trên đỉnh cột và một vòng cờ xoè quanh đỉnh. Các tầng cờ màu phía dưới giữ nguyên.
+- Giả lập người xem: người xem ảo chưa có ghế sẽ tiếp tục xin lên xe (trước đây câu LÊN XE có thể bị giới hạn tốc độ bình luận chặn).
+
 ## 1.0.2 – 30/12/2026
 - Thêm **Chế độ thử**: bộ dữ liệu riêng, nhãn CHẾ ĐỘ THỬ trong game, giả lập người xem (bình luận, check-in, chụp ảnh, bình chọn, quà; ghi nguồn SIMULATOR), nút **Kiểm tra trước khi LIVE**, xoá dữ liệu thử, chuyển qua lại LIVE/THỬ ngay khi đang chạy.
 
