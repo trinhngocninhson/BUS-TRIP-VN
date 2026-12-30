@@ -1,5 +1,12 @@
 # Thay đổi
 
+## 1.0.7 – 30/12/2026
+- Alt+Tab (hoặc cửa sổ khác lấy tiêu điểm) không bật bảng *Vào xe / Tiếp tục* nữa. Bảng chỉ hiện khi nhấn **Esc**. Quay lại game thì bấm chuột vào màn hình để điều khiển tiếp.
+- **Chó bên đường**: to (cao vai khoảng 0,5–0,7 m), có thân, đầu, cổ, bốn chân hai khớp và đuôi chuyển động riêng. Có 7 kiểu lông: vàng mõm đen, trắng đốm đen tai dựng, trắng lông xù, đỏ cam lông dài, lưng đen kiểu becgie, vàng kiểu lab, lông xù đen nâu.
+  - Chúng đi lại, đánh hơi, ngồi, gãi tai, nằm duỗi, vẫy đuôi và đuổi nhau chơi theo cặp.
+  - Khi xe tới, chúng quay ra sủa (có tiếng) hoặc chạy theo xe một đoạn. Chó không bao giờ chạy xuống mặt đường.
+  - Chó xuất hiện chủ yếu ở các đoạn có nhà: 5 con với đồ họa LOW, 8 con MEDIUM, 12 con HIGH/ULTRA.
+
 ## 1.0.6 – 30/12/2026
 - **Đường vòng khép kín** dài 4,2 km. Xe xuất phát từ bến, dừng ở Chùa Thạch Long, đi tiếp hết vòng rồi về lại đúng chỗ xuất phát: cùng điểm dừng, biển bến, dãy nhà, dòng sông. Chỗ nối của vòng được hoà dần địa hình trên 150 m nên không có vết nứt.
 - Sửa lỗi Chế độ thử: sự kiện giả lập còn trong hàng đợi lúc chuyển sang LIVE có thể bị ghi vào dữ liệu LIVE. Giờ sự kiện còn chờ được xử lý vào đúng chế độ đã nhận chúng, và dữ liệu LIVE luôn từ chối sự kiện nguồn SIMULATOR.
