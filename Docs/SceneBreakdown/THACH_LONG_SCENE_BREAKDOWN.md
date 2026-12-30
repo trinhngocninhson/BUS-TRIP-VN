@@ -14,3 +14,15 @@ Trục chính hướng Bắc → Nam (z giảm dần), đơn vị mét.
 | Trong hang, ban thờ | −116 → −160 | Bậc đá, ban thờ, nến, lư hương |
 
 Điểm chụp ảnh, điểm ngắm và điểm lễ được đặt dọc lối đi; khách tự đi tham quan theo các điểm này.
+
+## Bến xe buýt (điểm xuất phát và kết thúc)
+
+Thế giới riêng (`Game/src/world/busStation.ts`), tải sau màn đen khi lơ xe bước xuống ở cuối chuyến. Tên bến là tên thật do admin chọn; bố cục là **thiết kế cho game**, không phải bản đo đạc của bến thật.
+
+| Khu vực | Vị trí (m) | Nội dung |
+|---|---|---|
+| Nhà chờ | z −38, dài 84 m | Hai tầng kính, biển tên bến theo màu của bến, đồng hồ, bảng giờ xe chạy, 2 ki-ốt bán vé, ghế chờ |
+| Dãy đỗ A | z −19 | 17 bãi, xe quay đầu vào nhà chờ; xe của chuyến đỗ ở bãi số 10 |
+| Sân ga giữa | z 5.5–10 | Mái che, cột, ghế, người chờ có hành lý |
+| Dãy đỗ B | z 19 | 17 bãi, xe quay đầu vào sân ga |
+| Cổng | z 62 | Cổng có biển tên bến, tường bao, phố và nhà cao tầng xung quanh |

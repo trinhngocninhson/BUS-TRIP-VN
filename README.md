@@ -20,6 +20,10 @@ Phần mềm tự kiểm tra bản mới trên GitHub mỗi khi mở. Khi có b�
 4. Tới chùa, xe dừng; mở cửa xe (E) để cả đoàn xuống tham quan. Hết giờ, cả đoàn lên xe đi tiếp.
 5. Phát LIVE: dùng TikTok LIVE Studio hoặc OBS, chọn **Window capture → BUS TRIP VIETNAM 3D** ([hướng dẫn](Docs/Guides/LIVE_STUDIO_OBS.md)).
 
+## Bến xe và tốc độ chuyến đi
+
+Bảng điều khiển → **Tuyến đường, thời tiết** → **Bến xe xuất phát và kết thúc** (6 bến) và **Tốc độ chuyến đi** (1x, 1,5x, 2x, 3x, 5x). Xe đi từ bến tới Chùa Thạch Long rồi về lại bến. Tới bến, khách tự xuống xe và vẫy tay chào. Khi bạn (lơ xe) bước xuống, game chuyển sang không gian bến xe; đứng ở cửa xe bấm **E** để bắt đầu chuyến mới.
+
 ## Tập dượt trước khi LIVE (Chế độ thử)
 
 Bảng điều khiển → **Chế độ thử** → **Vào chế độ thử**. Chế độ này dùng bộ dữ liệu riêng, game hiện nhãn **CHẾ ĐỘ THỬ** ở đáy màn hình.

@@ -51,6 +51,7 @@ export interface Settings {
   keywords: Record<CommandName, string[]>;
   weather: Weather; timeOfDay: number; wind: number; trafficDensity: number; laneMode: 'two_way' | 'one_way';
   quality: Quality; fpsLimit: 30 | 60; volume: number; maxSpeedKmh: number;
+  /** Departure and return bus station (BUS_STATIONS id). */ stationId: string; /** Trip speed multiplier for driving (1, 1.5, 2, 3, 5). */ tripSpeed: number;
   hudProfile: HudProfile; hud: Record<HudPart, boolean>; showLoadingText: boolean;
   liveUrl: string; connectorRiskAccepted: boolean; selectors: { row: string; name: string; text: string };
   referral: { enabled: boolean; xp: number; maxUses: number; hours: number };

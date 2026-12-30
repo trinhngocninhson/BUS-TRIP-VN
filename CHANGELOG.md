@@ -1,5 +1,11 @@
 # Thay đổi
 
+## 1.0.5 – 30/12/2026
+- **Bến xe buýt**: chuyến đi xuất phát từ bến xe và quay về chính bến đó. Admin chọn bến trong Bảng điều khiển → *Tuyến đường, thời tiết*: Bến xe Thái Nguyên, Mỹ Đình, Giáp Bát, Gia Lâm, Nước Ngầm, Miền Đông. Biển tên bến dựng ở điểm xuất phát, 300 m trước bến và ở điểm kết thúc.
+- **Kết thúc chuyến**: xe về bến thì cửa tự mở. Khách lần lượt đi ra cửa, bước ra ngoài, quay lại vẫy tay chào rồi rời đi. Khi lơ xe (bạn) bước xuống, màn hình đen rồi tải không gian bến xe.
+- **Không gian bến xe**: thế giới riêng, rộng khoảng 160 × 120 m. Có nhà chờ lớn với biển tên bến màu riêng, đồng hồ, bảng giờ xe chạy, ki-ốt bán vé, ghế chờ; hai dãy bãi đỗ đánh số, nhiều xe buýt đủ loại và màu; một xe đang ra bến; sân ga giữa có mái che; người chờ xe có hành lý; cổng vào có biển tên bến; đèn đường và phố xung quanh. Xe của bạn đỗ ở bãi số 10, đứng ở cửa xe bấm E để *Bắt đầu chuyến mới từ bến*.
+- **Tốc độ chuyến đi**: 1x, 1,5x, 2x, 3x, 5x. Xe và dòng xe trên đường chạy nhanh hơn, còn người đi bộ và hoạt cảnh giữ tốc độ thật.
+
 ## 1.0.4 – 30/12/2026
 - Nhấn **C** sang camera tự do hoặc chế độ chụp ảnh: nhân vật đứng yên, không xoay theo camera.
 - Chế độ chụp ảnh: nhân vật quay mặt về phía máy ảnh và tự tạo dáng. Dáng nam khoanh tay, dạng chân, hơi ngẩng đầu. Dáng nữ một tay chống hông, một tay giơ cạnh mặt, dồn trọng tâm một chân, nghiêng đầu, đung đưa nhẹ. Khách tham quan trong vòng 18 m cũng dừng lại tạo dáng theo giới tính, và đi tiếp khi thoát chế độ chụp ảnh (trừ lúc đang tập trung về xe).

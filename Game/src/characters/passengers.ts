@@ -5,7 +5,7 @@ import { Human, type Gesture } from './human.ts';
 
 const COLORS: Record<TierId, string> = { free: '#e9e5da', standard: '#8fd0a8', premium: '#f0c257', vip: '#ff8f6b' };
 export interface Waypoint { x: number; z: number; next: number[]; spot?: 'photo' | 'pray' | 'look' }
-interface Entry { p: Passenger; h: Human; tag: THREE.Sprite; tagKey: string; bubble: THREE.Sprite | null; queue: string[]; bubbleT: number; gestT: number; path: THREE.Vector3[]; leaving: boolean; wp: number; wait: number }
+interface Entry { p: Passenger; h: Human; tag: THREE.Sprite; tagKey: string; bubble: THREE.Sprite | null; queue: string[]; bubbleT: number; gestT: number; path: THREE.Vector3[]; leaving: boolean; wp: number; wait: number; bye?: number }
 const FONT = '"Segoe UI", "Noto Sans", Arial, sans-serif';
 function sprite(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void): THREE.Sprite { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, fog: false })); s.renderOrder = 20; return s; }
 const kill = (s: THREE.Sprite | null): void => { if (s) { s.material.map?.dispose(); s.material.dispose(); s.removeFromParent(); } };
@@ -15,7 +15,7 @@ const kill = (s: THREE.Sprite | null): void => { if (s) { s.material.map?.dispos
 export function faceYaw(root: THREE.Object3D, at: THREE.Vector3, cam: THREE.Vector3): number { const p = root.parent ? root.parent.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion(), yaw = new THREE.Euler().setFromQuaternion(p, 'YXZ').y + root.rotation.y, a = Math.atan2(-(cam.x - at.x), -(cam.z - at.z)) - yaw; return Math.atan2(Math.sin(a), Math.cos(a)); }
 export class PassengerManager {
   private map = new Map<number, Entry>(); private bus: Bus | null = null; private field: { root: THREE.Object3D; wps: Waypoint[]; ground: (x: number, z: number, y: number) => number | null } | null = null; private images = new Map<number, HTMLImageElement | null>();
-  showTags = true; maxBubbles = 8; bubbleSeconds = 6; /** Photo mode: visitors near the camera stop, face it and strike a pose. */ posing = false;
+  showTags = true; maxBubbles = 8; bubbleSeconds = 6; /** Photo mode: visitors near the camera stop, face it and strike a pose. */ posing = false; /** End of trip: everyone has got off; the snapshot no longer brings them back. */ alighted = false;
   constructor(private avatarUrl: (id: number) => string) {}
   get count(): number { return this.map.size; }
   get entries(): IterableIterator<Entry> { return this.map.values(); }
@@ -27,7 +27,13 @@ export class PassengerManager {
   }
   private seat(e: Entry): void { const s = this.bus?.seat(e.p.seatId); if (!s) return; const bed = this.bus!.def.seatKind === 'bed'; e.h.root.position.set(s.x, s.y, s.z + (bed ? 0.22 : 0.05)); e.h.root.rotation.set(0, 0, 0); e.h.pose = bed ? 'recline' : 'sit'; }
   private walkPath(e: Entry, enter: boolean): THREE.Vector3[] { const s = this.bus!.seat(e.p.seatId)!, F = this.bus!.def.floorY, o = this.bus!.doorOutside, pts = [o, new THREE.Vector3(0.35, F, o.z), new THREE.Vector3(0, F, o.z + 0.5)]; if (s.deck === 1 && this.bus!.def.upperFloorY) { const U = this.bus!.def.upperFloorY, [a, b] = this.bus!.stairZ; pts.push(new THREE.Vector3(0, F, b), new THREE.Vector3(0.78, F, b), new THREE.Vector3(0.78, U, a - 0.1), new THREE.Vector3(0, U, a - 0.1)); } const y = s.deck === 1 && this.bus!.def.upperFloorY ? this.bus!.def.upperFloorY : F; pts.push(new THREE.Vector3(this.bus!.def.seatKind === 'bed' ? 0.45 : 0, y, s.z), new THREE.Vector3(s.x, y, s.z)); return enter ? pts : pts.reverse(); }
+  /** End of the trip: passengers leave one by one through the open door, step away from the bus, turn round and wave goodbye. */
+  disembark(): void {
+    if (!this.bus) return; this.alighted = true; let i = 0; const o = this.bus.doorOutside;
+    for (const e of [...this.map.values()].sort((a, b) => a.p.seatId.localeCompare(b.p.seatId))) { if (e.leaving) continue; e.leaving = true; e.path = this.walkPath(e, false); e.path.push(new THREE.Vector3(o.x + 2.2 + (i % 3) * 0.9, 0, o.z + 1.5 + Math.floor(i / 3) % 5 * 1.1 - 2)); e.wait = i * 1.1; e.bye = 3.5; e.h.gesture = 'none'; i++; }
+  }
   sync(list: Passenger[]): void {
+    if (this.alighted) return;
     const ids = new Set(list.map((p) => p.userId));
     for (const [id, e] of this.map) if (!ids.has(id) && !e.leaving) { if (this.bus && this.bus.doorOpen > 0.8 && this.bus.seat(e.p.seatId)) { e.leaving = true; e.path = this.walkPath(e, false); } else this.remove(id); }
     for (const p of list) {
@@ -55,7 +61,9 @@ export class PassengerManager {
     let i = 0; const wp = new THREE.Vector3();
     for (const [id, e] of this.map) {
       const r = e.h.root; r.getWorldPosition(wp); const dist = wp.distanceTo(cam);
-      if (e.path.length) { const t = e.path[0]!, d = t.clone().sub(r.position), l = d.length(), step = dt * 1.5; e.h.pose = 'walk'; e.h.walkSpeed = 1.3; if (Math.hypot(d.x, d.z) > 0.02) r.rotation.y = Math.atan2(-d.x, -d.z); if (l <= step) { r.position.copy(t); e.path.shift(); if (!e.path.length) { if (e.leaving) { this.remove(id); continue; } this.seat(e); } } else r.position.addScaledVector(d, step / l); }
+      if (e.leaving && e.wait > 0 && e.path.length) e.wait -= dt;
+      else if (e.path.length) { const t = e.path[0]!, d = t.clone().sub(r.position), l = d.length(), step = dt * 1.5; e.h.pose = 'walk'; e.h.walkSpeed = 1.3; if (Math.hypot(d.x, d.z) > 0.02) r.rotation.y = Math.atan2(-d.x, -d.z); if (l <= step) { r.position.copy(t); e.path.shift(); if (!e.path.length) { if (e.leaving && e.bye) { e.h.pose = 'stand'; e.h.gesture = 'wave'; e.gestT = 99; r.rotation.y = Math.PI / 2; /* face the bus */ } else if (e.leaving) { this.remove(id); continue; } else this.seat(e); } } else r.position.addScaledVector(d, step / l); }
+      else if (e.leaving && e.bye) { e.h.pose = 'stand'; e.h.gesture = 'wave'; if ((e.bye -= dt) <= 0) { this.remove(id); continue; } }
       else if (this.field && this.posing && !gathering && dist < 18) { e.h.pose = 'stand'; e.h.gesture = 'pose'; e.gestT = 0.5; e.h.faceYaw = faceYaw(r, wp, cam); }
       else if (this.field) this.roam(e, dt, gathering, i);
       if (e.h.gesture === 'pose' && !(this.posing && this.field && dist < 18 && !gathering)) e.gestT = 0;
