@@ -22,7 +22,7 @@ Phần mềm tự kiểm tra bản mới trên GitHub mỗi khi mở. Khi có b�
 
 ## Bến xe và tốc độ chuyến đi
 
-Bảng điều khiển → **Tuyến đường, thời tiết** → **Bến xe xuất phát và kết thúc** (6 bến) và **Tốc độ chuyến đi** (1x, 1,5x, 2x, 3x, 5x). Xe đi từ bến tới Chùa Thạch Long rồi về lại bến. Tới bến, khách tự xuống xe và vẫy tay chào. Khi bạn (lơ xe) bước xuống, game chuyển sang không gian bến xe; đứng ở cửa xe bấm **E** để bắt đầu chuyến mới.
+Bảng điều khiển → **Tuyến đường, thời tiết** → **Bến xe xuất phát và kết thúc** (6 bến) và **Tốc độ chuyến đi** (1x, 1,5x, 2x, 3x, 5x). Đường là một vòng khép kín 4,2 km: xe đi từ bến tới Chùa Thạch Long, đi tiếp hết vòng rồi về lại đúng bến xuất phát. Tới bến, khách tự xuống xe và vẫy tay chào. Khi bạn (lơ xe) bước xuống, game chuyển sang không gian bến xe; đứng ở cửa xe bấm **E** để bắt đầu chuyến mới.
 
 ## Tập dượt trước khi LIVE (Chế độ thử)
 

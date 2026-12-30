@@ -1,7 +1,9 @@
 export const ROUTE = {
   id: 'THACH_LONG_FIRST_TRIP', name: 'Chuyến đầu tiên tới Chùa Thạch Long', length: 4200,
   stops: [{ index: 0, s: 2600, name: 'Chùa Thạch Long – Tân Kỳ, Thái Nguyên', worldId: 'thach_long' }],
-  startS: 60, endS: 4080,
+  /** The road is a closed loop of `length` metres: route coordinate s and s + length are the same place. The trip starts at startS
+   *  and ends one full lap later at endS = startS + length, back at the departure bus stop. `extent` is how far s runs. */
+  startS: 60, endS: 4260, extent: 4700,
 };
 /** Departure and return terminal; the admin picks one. Station names are real places, the station scene is designed for the game. */
 export const BUS_STATIONS = [

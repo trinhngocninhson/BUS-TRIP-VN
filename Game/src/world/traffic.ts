@@ -52,7 +52,7 @@ export class Traffic {
   get list(): readonly { s: number; dir: 1 | -1; v: number; lane: number }[] { return this.actors; }
   private spawn(busS: number, oneWay: boolean, first: boolean): void {
     const dir: 1 | -1 = oneWay || this.r() < 0.42 ? 1 : -1, ahead = dir === -1 || this.r() < 0.55, dist = first ? 60 + this.r() * 420 : ahead ? 380 + this.r() * 120 : -170 - this.r() * 40, s = busS + dist;
-    if (s < 5 || s > ROUTE.length - 5) return;
+    if (s < 5 || s > ROUTE.extent - 5) return;
     let x = this.r(), kind: Kind = 'car'; for (const [k, v] of Object.entries(SPEC) as [Kind, (typeof SPEC)[Kind]][]) { if ((x -= v.weight) < 0) { kind = k; break; } }
     const sp = SPEC[kind]; if (this.actors.some((a) => a.dir === dir && Math.abs(a.s - s) < 26 + sp.len)) return;
     if (dir === 1 && dist < 0 && kind === 'bicycle') return;
@@ -68,7 +68,7 @@ export class Traffic {
     if ((this.cool -= dt) <= 0) { this.cool = 0.7; if (this.actors.length < target) this.spawn(bus.s, oneWay, false); }
     const lead = { gap: 999, speed: 0 };
     this.actors = this.actors.filter((a) => {
-      if (a.s < bus.s - 260 || a.s > bus.s + 620 || a.s < 2 || a.s > ROUTE.length - 2 || (oneWay && a.dir === -1 && Math.abs(a.s - bus.s) > 250)) { a.obj.removeFromParent(); a.brake.dispose(); return false; }
+      if (a.s < bus.s - 260 || a.s > bus.s + 620 || a.s < 2 || a.s > ROUTE.extent - 2 || (oneWay && a.dir === -1 && Math.abs(a.s - bus.s) > 250)) { a.obj.removeFromParent(); a.brake.dispose(); return false; }
       let gap = 999, lv = 0; const L = SPEC[a.kind].len;
       for (const b of this.actors) if (b !== a && b.dir === a.dir && Math.abs(b.lane - a.lane) < 1.4) { const g = (b.s - a.s) * a.dir - (L + SPEC[b.kind].len) / 2; if (g > -1 && g < gap) { gap = g; lv = b.v; } }
       if (a.dir === 1) { const d = bus.s - a.s, g = Math.abs(d) - (L + bus.len) / 2, inLane = bus.offset < 5.2; if (d > 0 && inLane && g < gap) { gap = g; lv = bus.v; } if (d < 0 && inLane && a.lane < 3.2 + L * 0.2 && g < lead.gap) { lead.gap = Math.max(0.5, g); lead.speed = a.v; } }

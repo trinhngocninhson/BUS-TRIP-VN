@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { SceneCoordinator, type SceneHooks } from '../src/core/coordinator.ts';
 import { Driver } from '../src/vehicle/driver.ts';
-import { curvature, fy, dfy, ground, HALF, laneOffset, pointAt, STOP, worldGround } from '../src/world/routePath.ts';
+import { curvature, fx, fy, dfy, ground, HALF, laneOffset, layby, LOOP, pointAt, STOP, worldGround } from '../src/world/routePath.ts';
 import { ROUTE } from '../../Shared/route.ts';
 import { VEHICLES } from '../../Shared/vehicles.ts';
 
@@ -42,4 +42,10 @@ describe('driver & route', () => {
     const p = pointAt(1000, 3); expect(Math.abs(worldGround(p.x, p.z) - fy(1000))).toBeLessThan(0.1);
   });
   it('vehicle layouts are unique and inside the body', () => { for (const v of VEHICLES) { expect(new Set(v.seats.map((s) => s.id)).size).toBe(v.seats.length); expect(v.seats.length).toBeLessThanOrEqual(40); for (const s of v.seats) { expect(Math.abs(s.x)).toBeLessThan(v.width / 2 - 0.2); expect(Math.abs(s.z)).toBeLessThan(v.length / 2 - 0.3); } } });
+  it('the road is a closed loop: one lap later is the same place, with no step at the seam', () => {
+    expect(ROUTE.endS - ROUTE.startS).toBe(LOOP);
+    for (let q = 0; q < LOOP; q += 37) { expect(fx(q + LOOP)).toBeCloseTo(fx(q), 6); expect(fy(q + LOOP)).toBeCloseTo(fy(q), 6); expect(layby(q + LOOP)).toBeCloseTo(layby(q), 6); for (const d of [-60, -9, 0, 9, 40]) expect(ground(q + LOOP, d)).toBeCloseTo(ground(q, d), 6); }
+    for (const d of [-200, -60, -20, 0, 8, 30, 120, 260]) { let seam = 0, rest = 0; for (let q = 0; q < LOOP; q += 1) { const v = Math.abs(ground(q + 1, d) - ground(q, d)); if (q > LOOP - 170) seam = Math.max(seam, v); else rest = Math.max(rest, v); } expect(seam).toBeLessThanOrEqual(rest); } // no steeper than terrain elsewhere
+    expect(layby(ROUTE.endS)).toBeCloseTo(layby(ROUTE.startS), 6); // the return stop is the departure lay-by
+  });
 });

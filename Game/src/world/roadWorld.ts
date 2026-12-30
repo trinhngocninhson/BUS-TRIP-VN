@@ -4,7 +4,7 @@ import { canvasTex, disposeTree, lib, std, terrainMaterial, TEX, wind } from './
 import { at, Builder, gridGeometry, instanced, mesh } from './geo.ts';
 import { clamp, noise, rng, smooth } from './noise.ts';
 import { plant, type Species } from './vegetation.ts';
-import { fx, fy, ground, HALF, heading, kind, layby, pointAt, riverY, STOP, village, worldGround } from './routePath.ts';
+import { fx, fy, ground, HALF, heading, kind, layby, LOOP, pointAt, riverY, STOP, village, worldGround, wrap } from './routePath.ts';
 import type { QualityProfile } from '../core/quality.ts';
 
 export interface World { readonly id: string; readonly root: THREE.Group; update(dt: number, focus: THREE.Vector3): void; groundAt(x: number, z: number, y: number): number | null; dispose(): void }
@@ -83,7 +83,7 @@ export class RoadWorld implements World {
   stats = { loaded: 0, worstMs: 0 };
   constructor(private q: QualityProfile) { this.root.name = 'RoadWorld'; laneMode.value = 0; }
   setWet(w: number): void { (roadMaterial().userData.wet as { value: number }).value = w; }
-  private range(s: number): number[] { const a = Math.floor((s - 220) / CHUNK), b = Math.floor((s + this.q.viewDistance) / CHUNK), out: number[] = []; for (let i = a; i <= b; i++) if (i >= -2 && i <= ROUTE.length / CHUNK + 6) out.push(i); return out; }
+  private range(s: number): number[] { const a = Math.floor((s - 220) / CHUNK), b = Math.floor((s + this.q.viewDistance) / CHUNK), out: number[] = []; for (let i = a; i <= b; i++) if (i >= -2 && i <= ROUTE.extent / CHUNK) out.push(i); return out; }
   /** Blocking-free initial load. `progress` receives real counts of finished chunks. */
   async load(s: number, progress: (n: number, total: number) => void, signal: AbortSignal): Promise<void> {
     const want = this.range(s).sort((a, b) => Math.abs(a - s / CHUNK) - Math.abs(b - s / CHUNK));
@@ -101,7 +101,7 @@ export class RoadWorld implements World {
   }
   groundAt(x: number, z: number): number | null { return worldGround(x, z); }
   private *build(ci: number): Generator<void, Chunk> {
-    const a = assets(), root = new THREE.Group(), s0 = ci * CHUNK, r = rng(ci * 7919 + 13), grass: THREE.Object3D[] = [], rows = 25, step = CHUNK / rows;
+    const a = assets(), root = new THREE.Group(), s0 = ci * CHUNK, cw = ((ci % (LOOP / CHUNK)) + LOOP / CHUNK) % (LOOP / CHUNK), r = rng(cw * 7919 + 13), grass: THREE.Object3D[] = [], rows = 25, step = CHUNK / rows;
     const lat = (s: number, i: number): number => { const d = LAT[i]!; return d >= HALF && d < 16 ? d + layby(s) * 5 * (1 - smooth(9.8, 16, d)) : d; };
     const P = (s: number, d: number): [number, number, number] => { const p = pointAt(s, clamp(d, -140, 140)); return [p.x + (d - clamp(d, -140, 140)), ground(s, d), p.z]; };
     const terr = gridGeometry(LAT.length - 1, rows, (i, j) => { const s = s0 + j * step, d = lat(s, i), e = 1 + Math.abs(d) * 0.02, p = P(s, d), h = [ground(s, d + e), ground(s, d - e), ground(s + e, d), ground(s - e, d)]; const n = new THREE.Vector3((h[1]! - h[0]!) / (2 * e), 1, (h[2]! - h[3]!) / (2 * e)).normalize(); return { p, n: [n.x, n.y, n.z], k: kind(s, d) }; });
@@ -123,8 +123,8 @@ export class RoadWorld implements World {
     }
     if (rails.length) root.add(instanced(a.rail, a.metal, rails)); if (posts.length) root.add(instanced(a.post, a.vc, posts)); if (poles.length) root.add(instanced(a.pole, a.vc, poles));
     if (wires.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3)); root.add(new THREE.LineSegments(g, a.wire)); }
-    if (ci % 5 === 2) { const s = s0 + 20, km = mesh(new Builder().box(0.42, 0.62, 0.22, 0, 0.3, 0, '#efece4').cyl(0.21, 0.21, 0.22, 0, 0.61, 0, '#b3261e', 18, Math.PI / 2).geometry(), a.vc); km.applyMatrix4(M(s, HALF + 1.5)); root.add(km); const t = mesh(new THREE.PlaneGeometry(0.4, 0.4), new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (g) => { g.fillStyle = '#efece4'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#151515'; g.textAlign = 'center'; g.font = 'bold 40px Arial'; g.fillText('QL3', 64, 50); g.font = 'bold 26px Arial'; g.fillText('GAME', 64, 96); }) }), false); t.applyMatrix4(M(s, HALF + 1.5, 0, 1, 0.28)); t.translateZ(0.115); root.add(t); }
-    for (const [s, lines] of [[STOP.s - 330, ['CHÙA THẠCH LONG', '300 m']], [STOP.s - 40, ['CHÙA THẠCH LONG', 'Điểm dừng xe (game)']], [ROUTE.startS + 26, [roadText.station.toUpperCase(), 'Điểm xuất phát']], [ROUTE.endS - 330, [roadText.station.toUpperCase(), '300 m']], [ROUTE.endS + 10, [roadText.station.toUpperCase(), 'Về bến – kết thúc chuyến']]] as [number, string[]][]) if (s >= s0 && s < s0 + CHUNK) { const g = sign(lines); g.applyMatrix4(M(s, HALF + 1.9 + layby(s) * 5)); root.add(g); }
+    if (cw % 5 === 2) { const s = s0 + 20, km = mesh(new Builder().box(0.42, 0.62, 0.22, 0, 0.3, 0, '#efece4').cyl(0.21, 0.21, 0.22, 0, 0.61, 0, '#b3261e', 18, Math.PI / 2).geometry(), a.vc); km.applyMatrix4(M(s, HALF + 1.5)); root.add(km); const t = mesh(new THREE.PlaneGeometry(0.4, 0.4), new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (g) => { g.fillStyle = '#efece4'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#151515'; g.textAlign = 'center'; g.font = 'bold 40px Arial'; g.fillText('QL3', 64, 50); g.font = 'bold 26px Arial'; g.fillText('GAME', 64, 96); }) }), false); t.applyMatrix4(M(s, HALF + 1.5, 0, 1, 0.28)); t.translateZ(0.115); root.add(t); }
+    for (const [s, lines] of [[STOP.s - 330, ['CHÙA THẠCH LONG', '300 m']], [STOP.s - 40, ['CHÙA THẠCH LONG', 'Điểm dừng xe (game)']], [ROUTE.startS + 26, [roadText.station.toUpperCase(), 'Xuất phát · Về bến']], [ROUTE.endS - 330, [roadText.station.toUpperCase(), '300 m']]] as [number, string[]][]) if (wrap(s) >= wrap(s0) && wrap(s) < wrap(s0) + CHUNK) { const at2 = s0 + wrap(s) - wrap(s0), g = sign(lines); g.applyMatrix4(M(at2, HALF + 1.9 + layby(at2) * 5)); root.add(g); }
     yield;
     // Houses
     const hs = new Map<number, THREE.Matrix4[]>(), taken: [number, number][] = [];

@@ -32,6 +32,8 @@ Ngày 30/12/2026. PASS = đã chạy và có bằng chứng; NOT RUN = chưa ch�
 | TEST-029 | Chế độ chụp ảnh: nhân vật đứng yên, quay mặt về máy ảnh; dáng nam (khoanh tay, dạng chân) và nữ (chống hông, giơ tay) đúng theo giới tính; tự kiểm tra Electron 15/15 | Playwright + Electron | PASS |
 | TEST-030 | Bến xe và tốc độ: lưu bến và tốc độ hợp lệ, từ chối giá trị sai | `Backend/tests/station.test.ts` | PASS |
 | TEST-031 | Kết thúc chuyến ở tốc độ 3x: về bến (Mỹ Đình, Giáp Bát) → cửa mở → 10 khách xuống, vẫy tay → lơ xe xuống → màn đen → tải bến xe (6 s) → *Bắt đầu chuyến mới từ bến* → về đường ở điểm xuất phát, trạng thái đón khách | Playwright + Chromium | PASS |
+| TEST-032 | Đường vòng khép kín: hình dạng, độ cao, điểm dừng ở s và s + 4 200 m trùng nhau; chỗ nối không dốc hơn địa hình nơi khác | `Game/tests/game.test.ts` | PASS |
+| TEST-033 | Trong game: chạy qua chỗ nối (s 4 223 m) không có vết nứt; về bến ở s 4 259,6 m giống hệt điểm xuất phát; bản đồ lớn vẽ thành vòng | Playwright + Chromium | PASS |
 | TEST-023 | Kết nối TikTok LIVE thật | Cần tài khoản và phiên LIVE thật | NOT RUN |
 | TEST-024 | Thu hình bằng LIVE Studio / OBS | Cần máy Windows có giao diện | NOT RUN |
 | TEST-025 | FPS trên GPU thật | Môi trường không có GPU | NOT RUN |

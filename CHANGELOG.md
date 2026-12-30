@@ -1,5 +1,9 @@
 # Thay đổi
 
+## 1.0.6 – 30/12/2026
+- **Đường vòng khép kín** dài 4,2 km. Xe xuất phát từ bến, dừng ở Chùa Thạch Long, đi tiếp hết vòng rồi về lại đúng chỗ xuất phát: cùng điểm dừng, biển bến, dãy nhà, dòng sông. Chỗ nối của vòng được hoà dần địa hình trên 150 m nên không có vết nứt.
+- Bản đồ lớn (phím M) vẽ cả vòng, có bến xe, Chùa Thạch Long và phần trăm đã đi. Bản đồ nhỏ ghi điểm cuối là *Về bến*.
+
 ## 1.0.5 – 30/12/2026
 - **Bến xe buýt**: chuyến đi xuất phát từ bến xe và quay về chính bến đó. Admin chọn bến trong Bảng điều khiển → *Tuyến đường, thời tiết*: Bến xe Thái Nguyên, Mỹ Đình, Giáp Bát, Gia Lâm, Nước Ngầm, Miền Đông. Biển tên bến dựng ở điểm xuất phát, 300 m trước bến và ở điểm kết thúc.
 - **Kết thúc chuyến**: xe về bến thì cửa tự mở. Khách lần lượt đi ra cửa, bước ra ngoài, quay lại vẫy tay chào rồi rời đi. Khi lơ xe (bạn) bước xuống, màn hình đen rồi tải không gian bến xe.
