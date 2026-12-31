@@ -1,5 +1,19 @@
 # Thay đổi
 
+## 1.0.14 – 31/12/2026
+- **Đồ họa điện ảnh** (tự bật theo mức đồ họa; mức THẤP chỉ có chỉnh màu, bóng mềm nhẹ và nước văng ít):
+  - **Đường ướt / khô**: khi mưa, mặt đường ướt dần theo từng mảng và bóng loáng phản chiếu bầu trời. Vũng nước nằm trong vệt bánh xe thì phẳng và bóng như gương. Chỗ khô vẫn nhám, không bóng.
+  - **Ambient occlusion** (CAO, SIÊU CAO): bóng râm tiếp xúc dưới mái hiên, mái chờ bến xe, gầm xe, khe giữa các xe.
+  - **Bầu trời HDR, hoàng hôn**: quầng sáng quanh mặt trời, dải chân trời cam đỏ, vòm hồng phía đối diện, mây được nắng chiều rọi từ dưới lên. Ánh sáng môi trường lấy từ chính bầu trời này.
+    - Đổi giờ thì trời chuyển dần, nên thấy được hoàng hôn kéo về.
+    - Bảng điều khiển có nút nhanh: Bình minh, Sáng, Trưa, Hoàng hôn, Chạng vạng, Đêm.
+  - **Bóng mềm**: bóng nhà, cây bên đường có viền mờ tự nhiên.
+  - **Tán lá phát sáng** (subsurface scattering): lá và cỏ ngược nắng sáng vàng xanh.
+  - **Nước văng theo bánh xe** khi đường ướt: tia nước và hơi nước sau từng bánh, mạnh dần theo tốc độ.
+  - **Tia nắng xuyên tán cây** (TRUNG BÌNH trở lên), rõ nhất khi nhìn về phía mặt trời lúc chiều.
+  - **Mờ chuyển động** (TRUNG BÌNH trở lên): cảnh vật bên đường nhoè theo tốc độ xe. Xe buýt và người trong xe vẫn nét, xoay camera bằng chuột không bị nhoè.
+  - **Chỉnh màu kiểu phim**: vùng tối hơi xanh ngọc, vùng sáng ấm, tương phản mềm, viền tối ống kính, hạt phim mịn.
+
 ## 1.0.13 – 31/12/2026
 - **Mặt đường sinh bằng procedural noise**: thêm vết loang (chỗ bạc màu, chỗ sẫm), vết nứt, vết dầu và vệt lốp giữa mỗi làn, vài miếng vá đường, hạt đá khi nhìn gần, độ nhám thay đổi theo chỗ.
   - Hoa văn gắn theo toạ độ của con đường, nên khi xe chạy, mặt đường dưới gầm trôi ra sau theo tốc độ. Mảng xám đồng đều dưới xe không còn trông như đứng yên đi theo xe.

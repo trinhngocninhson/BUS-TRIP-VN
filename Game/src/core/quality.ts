@@ -1,11 +1,11 @@
 import type { Quality } from '../../../Shared/contracts/index.ts';
 export type Level = Exclude<Quality, 'AUTO'>;
-export interface QualityProfile { level: Level; pixelRatio: number; shadow: number; shadowRange: number; viewDistance: number; grassDistance: number; foliage: number; traffic: number; composer: boolean; msaa: number }
+export interface QualityProfile { level: Level; pixelRatio: number; shadow: number; shadowRange: number; viewDistance: number; grassDistance: number; foliage: number; traffic: number; composer: boolean; msaa: number; bloom: boolean; ao: number; rays: boolean; blur: number; soft: number; spray: number }
 export const PROFILES: Record<Level, QualityProfile> = {
-  LOW: { level: 'LOW', pixelRatio: 0.75, shadow: 0, shadowRange: 40, viewDistance: 550, grassDistance: 40, foliage: 0.3, traffic: 5, composer: false, msaa: 0 },
-  MEDIUM: { level: 'MEDIUM', pixelRatio: 1, shadow: 1024, shadowRange: 55, viewDistance: 800, grassDistance: 70, foliage: 0.6, traffic: 9, composer: false, msaa: 0 },
-  HIGH: { level: 'HIGH', pixelRatio: 1, shadow: 2048, shadowRange: 70, viewDistance: 1100, grassDistance: 110, foliage: 1, traffic: 14, composer: true, msaa: 4 },
-  ULTRA: { level: 'ULTRA', pixelRatio: 1.25, shadow: 4096, shadowRange: 85, viewDistance: 1400, grassDistance: 150, foliage: 1.35, traffic: 18, composer: true, msaa: 4 },
+  LOW: { level: 'LOW', pixelRatio: 0.75, shadow: 0, shadowRange: 40, viewDistance: 550, grassDistance: 40, foliage: 0.3, traffic: 5, composer: false, msaa: 0, bloom: false, ao: 0, rays: false, blur: 0, soft: 1.5, spray: 250 },
+  MEDIUM: { level: 'MEDIUM', pixelRatio: 1, shadow: 1024, shadowRange: 55, viewDistance: 800, grassDistance: 70, foliage: 0.6, traffic: 9, composer: true, msaa: 4, bloom: false, ao: 0, rays: true, blur: 6, soft: 3, spray: 600 },
+  HIGH: { level: 'HIGH', pixelRatio: 1, shadow: 2048, shadowRange: 70, viewDistance: 1100, grassDistance: 110, foliage: 1, traffic: 14, composer: true, msaa: 4, bloom: true, ao: 8, rays: true, blur: 8, soft: 4, spray: 1200 },
+  ULTRA: { level: 'ULTRA', pixelRatio: 1.25, shadow: 4096, shadowRange: 85, viewDistance: 1400, grassDistance: 150, foliage: 1.35, traffic: 18, composer: true, msaa: 4, bloom: true, ao: 12, rays: true, blur: 12, soft: 5, spray: 1800 },
 };
 /** Picks a starting level from the GPU name, cores and memory; the frame-time governor corrects it at runtime. */
 export function detect(gl: WebGL2RenderingContext): { level: Level; gpu: string } {

@@ -14,22 +14,27 @@ export class Sky {
   private env: THREE.WebGLRenderTarget | null = null;
   private key = ''; private cloud = 0.4; private wet = 0; private haze = 1;
   night = 0; indoor = 0;
+  /** Direction to the sun (even below the horizon), its colour, and how strongly it should cast light shafts. */
+  readonly sunDir = new THREE.Vector3(0, 1, 0); readonly sunCol = new THREE.Color(); rays = 0; dusk = 0;
   constructor(private renderer: THREE.WebGLRenderer, private scene: THREE.Scene, shadowSize: number) {
     const mat = new THREE.ShaderMaterial({
       side: THREE.BackSide, depthWrite: false, depthTest: false, fog: false,
-      uniforms: { uSun: { value: new THREE.Vector3(0, 1, 0) }, uTime: wind.uTime, uCloud: { value: 0.4 }, uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uNight: { value: 0 }, uDisc: { value: 1 } },
+      uniforms: { uSun: { value: new THREE.Vector3(0, 1, 0) }, uTime: wind.uTime, uCloud: { value: 0.4 }, uZen: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunC: { value: new THREE.Color() }, uNight: { value: 0 }, uDisc: { value: 1 }, uDusk: { value: 0 } },
       vertexShader: 'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
-      fragmentShader: /* glsl */ `varying vec3 vD;uniform vec3 uSun,uZen,uHor,uSunC;uniform float uTime,uCloud,uNight,uDisc;
+      fragmentShader: /* glsl */ `varying vec3 vD;uniform vec3 uSun,uZen,uHor,uSunC;uniform float uTime,uCloud,uNight,uDisc,uDusk;
       float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
       float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
       float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<6;i++){s+=a*n(p);p=mat2(1.6,1.2,-1.2,1.6)*p;a*=.5;}return s;}
       void main(){vec3 d=normalize(vD);float y=max(d.y,0.);float mu=max(dot(d,uSun),0.);
         vec3 c=mix(uHor,uZen,pow(y,.48));c+=uSunC*(pow(mu,6.)*.12+pow(mu,48.)*.22)*(1.-uCloud*.6);
         c+=uSunC*smoothstep(.99955,.9998,mu)*18.*uDisc*(1.-uNight);
+        {float hz=pow(1.-y,5.),az=max(dot(normalize(d.xz+1e-4),normalize(uSun.xz+1e-4)),0.);
+         c+=uSunC*uDusk*(1.-uCloud*.5)*(pow(mu,3.)*.55+pow(mu,28.)*1.6+hz*(.35+1.2*pow(az,4.)));
+         c+=vec3(.42,.27,.36)*uDusk*(1.-uCloud*.6)*smoothstep(.0,.06,d.y)*smoothstep(.3,.08,d.y)*pow(max(-dot(normalize(d.xz+1e-4),normalize(uSun.xz+1e-4)),0.),2.);}
         if(uNight>.02){vec2 g=d.xz/(d.y+.4)*130.;float s=step(.9965,h(floor(g)))*smoothstep(.5,.1,length(fract(g)-.5));c+=s*uNight*y*.9;float m=dot(d,normalize(vec3(-.4,.55,-.7)));c+=vec3(.8,.85,1.)*smoothstep(.9996,.9998,m)*uNight*1.6;}
         if(d.y>.01){vec2 p=d.xz/(d.y+.09);vec2 w=vec2(uTime*.006,uTime*.0025);
           float lo=mix(.72,.18,uCloud);float a=fb(p*.9+w*1.4),cv=smoothstep(lo,lo+.32,a);float a2=fb((p+uSun.xz*.22)*.9+w*1.4);
-          float lit=clamp(1.-(a2-lo)*1.5,.25,1.);vec3 cc=mix(uHor*.62,uHor*.55+uSunC*.75,lit);cc=mix(cc,uHor*.72,smoothstep(.6,1.,uCloud)*.7);cc+=uSunC*pow(mu,12.)*.3*(1.-cv);
+          float lit=clamp(1.-(a2-lo)*1.5,.25,1.);vec3 cc=mix(uHor*.62,uHor*.55+uSunC*.75,lit);cc=mix(cc,uHor*.72,smoothstep(.6,1.,uCloud)*.7);cc+=uSunC*pow(mu,12.)*.3*(1.-cv);cc+=uSunC*uDusk*(.35+pow(mu,4.)*1.4)*(1.-lit*.5);
           float hi=smoothstep(.45,.95,fb(p*vec2(.35,1.1)+w*.5+9.))*.35;float fade=smoothstep(.01,.16,d.y);
           c=mix(c,uHor+uSunC*.25,hi*fade*(1.-uCloud*.7));c=mix(c,cc,cv*fade);}
         gl_FragColor=vec4(c,1.);
@@ -62,7 +67,8 @@ export class Sky {
     const hor = new THREE.Color('#b9cfdd').lerp(new THREE.Color('#a9b3b8'), grey).lerp(new THREE.Color('#e6a878'), dusk * (1 - grey * 0.6)).lerp(new THREE.Color('#0d1524'), this.night);
     const sc = new THREE.Color('#fff1da').lerp(new THREE.Color('#ff9a50'), dusk).lerp(new THREE.Color('#7f98c8'), this.night);
     (u.uZen!.value as THREE.Color).copy(zen); (u.uHor!.value as THREE.Color).copy(hor); (u.uSunC!.value as THREE.Color).copy(sc).multiplyScalar(day * (1 - grey * 0.7) + 0.05);
-    (u.uSun!.value as THREE.Vector3).copy(dir); u.uCloud!.value = this.cloud; u.uNight!.value = this.night * (1 - grey); u.uDisc!.value = 1 - smooth(0.55, 0.8, this.cloud);
+    (u.uSun!.value as THREE.Vector3).copy(dir); u.uCloud!.value = this.cloud; u.uNight!.value = this.night * (1 - grey); u.uDisc!.value = 1 - smooth(0.55, 0.8, this.cloud); u.uDusk!.value = dusk * (1 - grey * 0.8);
+    this.sunDir.copy(dir); this.sunCol.copy(sc); this.dusk = dusk; this.rays = (1 - this.night) * (1 - smooth(0.35, 0.85, this.cloud)) * (1 - this.indoor) * (0.55 + dusk * 0.9) * smooth(-0.04, 0.05, el);
     const ld = this.night > 0.6 ? new THREE.Vector3(-0.4, 0.55, -0.7).normalize() : dir.clone().setY(Math.max(dir.y, 0.12)).normalize();
     // Snap the shadow frustum to texels so shadows do not shimmer while the bus moves.
     const cam2 = this.sun.shadow.camera, texel = (cam2.right - cam2.left) / this.sun.shadow.mapSize.x, snap = new THREE.Vector3(Math.round(cam.x / texel) * texel, cam.y, Math.round(cam.z / texel) * texel);

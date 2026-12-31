@@ -23,6 +23,8 @@ import { Bus } from './vehicle/bus.ts';
 import { Driver } from './vehicle/driver.ts';
 import { Traffic } from './world/traffic.ts';
 import { Dogs } from './world/dogs.ts';
+import { Spray } from './world/spray.ts';
+import { FilmPass, FxPass, installFilmGrade } from './core/fx.ts';
 import { Human } from './characters/human.ts';
 import { faceYaw, PassengerManager } from './characters/passengers.ts';
 import { EYE, Player, type CamMode } from './player/player.ts';
@@ -34,9 +36,9 @@ const SMOKE = params.get('smoke') === '1', PREFLIGHT = params.get('preflight') =
 const net = new Net(), hud = new Hud(), audio = new GameAudio(), player = new Player();
 const renderer = new THREE.WebGLRenderer({ canvas: $<HTMLCanvasElement>('view'), antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: SMOKE || DEV });
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.08, 3000);
-renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92; renderer.shadowMap.type = THREE.PCFShadowMap; setAnisotropy(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
+installFilmGrade(); renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 0.92; renderer.shadowMap.type = THREE.PCFShadowMap; setAnisotropy(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
 const hw = detect(renderer.getContext() as WebGL2RenderingContext); let level: Level = SMOKE ? 'LOW' : ((params.get('q') as Level | null) ?? hw.level), quality = { ...PROFILES[level] }, forced = '';
-const gov = new Governor(), sky = new Sky(renderer, scene, quality.shadow); let composer: EffectComposer | null = null;
+const gov = new Governor(), sky = new Sky(renderer, scene, quality.shadow); let composer: EffectComposer | null = null, fx: FxPass | null = null, spray = new Spray(quality.spray), hourNow = -1; scene.add(spray.points);
 
 let dogs: Dogs | null = null; const dogCount = (): number => (level === 'LOW' ? 5 : level === 'MEDIUM' ? 8 : 12);
 let road: RoadWorld | null = null, temple: ThachLongWorld | null = null, station: BusStationWorld | null = null, bus: Bus | null = null, parked: Bus | null = null, driver = new Driver(), driverMan: Human | null = null, traffic: Traffic | null = null;
@@ -50,8 +52,14 @@ const errors: string[] = []; addEventListener('error', (e) => errors.push(e.mess
 
 // ---------- rendering ----------
 function applyQuality(): void {
-  quality = { ...PROFILES[level] }; renderer.shadowMap.enabled = quality.shadow > 0; sky.sun.castShadow = quality.shadow > 0; sky.sun.shadow.mapSize.setScalar(quality.shadow || 512); sky.sun.shadow.map?.dispose(); sky.sun.shadow.map = null; sky.setShadowRange(quality.shadowRange); composer?.dispose(); composer = null;
-  if (quality.composer) { const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: quality.msaa }); composer = new EffectComposer(renderer, rt); composer.addPass(new RenderPass(scene, camera)); composer.addPass(new UnrealBloomPass(new THREE.Vector2(4, 4), 0.16, 0.5, 1.0)); composer.addPass(new OutputPass()); }
+  quality = { ...PROFILES[level] }; renderer.shadowMap.enabled = quality.shadow > 0; sky.sun.castShadow = quality.shadow > 0; sky.sun.shadow.mapSize.setScalar(quality.shadow || 512); sky.sun.shadow.map?.dispose(); sky.sun.shadow.map = null; sky.setShadowRange(quality.shadowRange); sky.sun.shadow.radius = quality.soft; composer?.dispose(); composer = null; fx?.dispose(); fx = null;
+  spray.dispose(); spray = new Spray(quality.spray); scene.add(spray.points);
+  if (quality.composer) {
+    // Linear HDR scene with depth → bloom → AO / light shafts / motion blur → tone map + grade → vignette and grain.
+    const rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: quality.msaa }); rt.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
+    composer = new EffectComposer(renderer, rt); composer.addPass(new RenderPass(scene, camera)); if (quality.bloom) composer.addPass(new UnrealBloomPass(new THREE.Vector2(4, 4), 0.16, 0.5, 1.0));
+    fx = new FxPass({ ao: quality.ao, rays: quality.rays, blur: quality.blur }); composer.addPass(fx); composer.addPass(new OutputPass()); composer.addPass(new FilmPass());
+  }
   resize();
 }
 function resize(): void { const r = Math.min(devicePixelRatio, 1.5) * quality.pixelRatio * gov.scale; renderer.setPixelRatio(r); renderer.setSize(innerWidth, innerHeight, false); composer?.setPixelRatio(r); composer?.setSize(innerWidth, innerHeight); camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); }
@@ -210,7 +218,9 @@ function loop(now: number): void {
   for (let i = 0; i < simSpeed; i++) step(dt); const s = net.snap, t = dt * simSpeed;
   player.camera(camera, dt, bus, (x, z, y) => { const w = site(); return w ? w.groundAt(x, z, y) ?? null : road!.groundAt(x, z); }); camera.updateMatrixWorld();
   const indoor = site()?.indoor(camera.position) ?? 0; sky.indoor = indoor; renderer.toneMappingExposure = 0.92 + indoor * 0.75; const weather = s.event?.template === 'weather' ? 'rain' : s.settings.weather;
-  sky.update(t, camera.position, weather, s.settings.timeOfDay, s.settings.wind, player.aboard && player.mode !== 'exterior' && player.mode !== 'free', temple ? 3.6 : 1.7);
+  // The sun glides to a new time of day (0.3 game-hours per second) instead of jumping, so a sunset can be watched arriving.
+  { const target = s.settings.timeOfDay; if (hourNow < 0 || FAST) hourNow = target; else { const diff = ((target - hourNow + 36) % 24) - 12; hourNow = (hourNow + Math.sign(diff) * Math.min(Math.abs(diff), 0.3 * dt) + 24) % 24; } }
+  sky.update(t, camera.position, weather, hourNow, s.settings.wind, player.aboard && player.mode !== 'exterior' && player.mode !== 'free', temple ? 3.6 : 1.7);
   road?.update(dt, bus ? bus.group.position : camera.position); pax.update(t, camera.position, quality.level === 'LOW' ? 3 : 2, frame, gatherEnd > 0);
   // third-person body
   const show = player.mode !== 'first'; conductor.root.visible = show; if (show) { const par: THREE.Object3D | null = player.aboard && bus ? bus.body : site()?.root ?? scene; if (conductor.root.parent !== par) par.add(conductor.root); conductor.root.position.copy(player.pos); const still = player.mode === 'free' || player.mode === 'photo'; if (!still) bodyYaw = player.yaw; conductor.root.rotation.y = bodyYaw; conductor.pose = player.moving && !still ? 'walk' : 'stand'; conductor.walkSpeed = player.running ? 2.2 : 1.35;
@@ -219,6 +229,8 @@ function loop(now: number): void {
   if (!menuOpen && frame % 4 === 0 && player.mode !== 'free' && player.mode !== 'photo' && !coord.transitioning) hud.prompt(findAction()?.label ?? null); else if (menuOpen || player.mode === 'free' || player.mode === 'photo') hud.prompt(null); $('dot').style.display = player.mode === 'first' && !menuOpen ? '' : 'none';
   if (frame % 5 === 0) { const w = player.worldPos(bus), d = bus ? driver.distanceToStop : 0; hud.map({ s: driver.s, heading: heading(driver.s), kmh: driver.speed * 3.6, dist: d, eta: driver.speed > 2 ? d / driver.speed : null, px: w.x, pz: w.z, pyaw: player.worldYaw(bus), temple, station: stationName() }); } if (frame % 20 === 0) hud.tick();
   audio.update(dt, { speed: driver.speed, accel: driver.accel, inside: player.aboard && player.mode !== 'exterior', road: !!road, wind: s.settings.wind, rain: sky.wetness, cave: indoor, night: sky.night, distBus: bus ? camera.position.distanceTo(bus.group.position) : 99 });
+  if (bus && road) { const g = bus.group, d = bus.def, hw = bus.halfW - 0.2, f = new THREE.Vector3(0, 0, -1).applyQuaternion(g.quaternion); spray.update(t, d.wheelZ.flatMap((z) => [g.localToWorld(new THREE.Vector3(-hw, 0, z)), g.localToWorld(new THREE.Vector3(hw, 0, z))]), f, driver.speed, sky.wetness, g.position.y + 0.02, 1 - sky.night * 0.85); } else spray.clear();
+  if (fx) fx.frame(camera, bus ? bus.group : null, bus ? new THREE.Vector3(bus.halfW, bus.def.height, bus.def.length / 2) : new THREE.Vector3(), sky.sunDir, sky.sunCol, sky.rays, dt);
   if (composer) composer.render(dt); else renderer.render(scene, camera);
   if (photoReq) { photoReq = false; void shoot(); }
   if (!FAST && !DEV && document.visibilityState === 'visible') { const was = gov.scale, r = gov.update(real, lim); if (r === 'drop' && s.settings.quality === 'AUTO') { const o: Level[] = ['LOW', 'MEDIUM', 'HIGH', 'ULTRA'], i = o.indexOf(level); if (i > 0) { level = o[i - 1]!; applyQuality(); hud.toast(`Đã tự giảm đồ họa xuống ${level} để giữ khung hình`); } } else if (Math.abs(was - gov.scale) > 0.01) resize(); }
@@ -246,4 +258,4 @@ async function smoke(): Promise<void> {
   const u = new URL(location.href); u.searchParams.delete('preflight'); history.replaceState(null, '', u.toString());
   hud.big(ok ? 'Kiểm tra trước khi LIVE: ĐẠT. Xem chi tiết trong Bảng điều khiển.' : 'Kiểm tra trước khi LIVE: CÓ LỖI. Xem chi tiết trong Bảng điều khiển.', 10); menu(true);
 }
-if (DEV) Object.assign(window, { G: { get driver() { return driver; }, get dogs() { return dogs; }, get bus() { return bus; }, get temple() { return temple; }, get station() { return station; }, muster, newTrip, goStation: () => { destKind = 'station'; void coord.toDestination(stationName()); }, get road() { return road; }, player, camera, coord, net, pax, renderer, sky, gather, setSim: (n: number) => { simSpeed = n; }, view: (x: number, y: number, z: number, yaw: number, p: number) => { player.setMode('free', camera); player.free.set(x, y, z); player.yaw = yaw; player.pitch = p; } } });
+if (DEV) Object.assign(window, { G: { get driver() { return driver; }, setHour: (h: number) => { hourNow = h; }, get fx() { return fx; }, get dogs() { return dogs; }, get bus() { return bus; }, get temple() { return temple; }, get station() { return station; }, muster, newTrip, goStation: () => { destKind = 'station'; void coord.toDestination(stationName()); }, get road() { return road; }, player, camera, coord, net, pax, renderer, sky, gather, setSim: (n: number) => { simSpeed = n; }, view: (x: number, y: number, z: number, yaw: number, p: number) => { player.setMode('free', camera); player.free.set(x, y, z); player.yaw = yaw; player.pitch = p; } } });

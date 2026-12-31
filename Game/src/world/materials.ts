@@ -100,6 +100,13 @@ export function terrainMaterial(rockBias = 0): THREE.MeshStandardMaterial {
   };
   return m;
 }
+function leafLights(): string {
+  const lb = THREE.ShaderChunk.lights_fragment_begin, call = 'RE_Direct( directLight, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight );', j = lb.indexOf(call, lb.indexOf('NUM_DIR_LIGHTS > 0'));
+  if (j < 0) return lb;
+  return lb.slice(0, j + call.length) + `
+    { float tr=pow(max(dot(-geometryViewDir,directLight.direction),0.),6.),bk=max(0.,-dot(geometryNormal,directLight.direction));
+      reflectedLight.directDiffuse+=directLight.color*diffuseColor.rgb*vec3(1.1,1.25,.5)*(tr*2.4+bk*.4); }` + lb.slice(j + call.length);
+}
 /** Wind sway for instanced foliage: amplitude grows with height; phase from world position. */
 export function foliage(m: THREE.MeshStandardMaterial, amp: number): THREE.MeshStandardMaterial {
   const patch = (sh: THREE.WebGLProgramParametersWithUniforms): void => {
@@ -119,7 +126,9 @@ export function foliage(m: THREE.MeshStandardMaterial, amp: number): THREE.MeshS
     if (m.alphaTest > 0) sh.fragmentShader = sh.fragmentShader.replace('#include <map_fragment>', `#ifdef USE_MAP
         vec4 lf=texture2D(map,vMapUv);vec2 lx=vMapUv*256.;float lm=max(0.,.5*log2(max(dot(dFdx(lx),dFdx(lx)),dot(dFdy(lx),dFdy(lx)))));
         diffuseColor.rgb*=lf.rgb/max(lf.a,.12);diffuseColor.a=min(1.,lf.a*(1.+lm*.3));
-      #endif`).replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);');
+      #endif`).replace('#include <normal_fragment_begin>', '#include <normal_fragment_begin>\nnormal=normalize(vNormal);')
+      // Subsurface look: sunlight passing through the leaf toward the camera (and onto its back face) tints it bright yellow-green.
+      .replace('#include <lights_fragment_begin>', leafLights());
   };
   m.onBeforeCompile = patch;
   m.customProgramCacheKey = () => `foliage${amp}`;

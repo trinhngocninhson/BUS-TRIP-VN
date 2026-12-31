@@ -50,8 +50,11 @@ vec3 roadNoise(vec3 a,out float rough){
         float worn=.72+.28*step(.3,texture2D(tA,vR*.7).r*3.8);float dash=step(fract(vR.y/9.),.38);
         float c=ln(vR.x,.075)*mix(max(dash,step(.5,vK)),dash,uOne);a=mix(a,mix(vec3(.72,.52,.08),vec3(.74),uOne),c*worn);
         a=mix(a,vec3(.74),max(ln(vR.x+4.85,.075),ln(vR.x-4.85,.075))*worn*.95);
-        diffuseColor.rgb*=a*mix(1.,.55,uWet);`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+rN,.3,1.);roughnessFactor=mix(roughnessFactor,.16+.3*texture2D(tA,vR*.05).r,uWet*.85);');
+        float wf=fb(vR*vec2(.21,.07)+40.),wl=clamp(uWet*1.9-(1.-wf)*.95,0.,1.);
+        float pud=smoothstep(.6,.68,fb(vR*vec2(.34,.1)+21.)+trk*.1)*smoothstep(.45,1.,uWet);
+        diffuseColor.rgb*=a*mix(1.,.55,wl)*mix(1.,.72,pud);`)
+      .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\nnormal=normalize(mix(normal,nonPerturbedNormal,pud));')
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+rN,.3,1.);roughnessFactor=mix(roughnessFactor,.2+.25*texture2D(tA,vR*.05).r,wl*.9);roughnessFactor=mix(roughnessFactor,.03,pud);');
   };
   roadMat = m; lib.shared.add(m); return m;
 }
