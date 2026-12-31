@@ -20,14 +20,38 @@ function roadMaterial(): THREE.MeshStandardMaterial {
   m.onBeforeCompile = (sh) => {
     sh.uniforms.uOne = laneMode; sh.uniforms.uWet = m.userData.wet as { value: number }; sh.uniforms.tA = { value: t.map };
     sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec2 vR;varying float vK;attribute float aKind;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvR=uv;vK=aKind;');
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying vec2 vR;varying float vK;uniform float uOne,uWet;uniform sampler2D tA;float ln(float d,float w){float a=fwidth(vR.x);return 1.-smoothstep(w-a,w+a,abs(d));}')
-      .replace('#include <map_fragment>', `vec3 a=texture2D(tA,vR*.31).rgb*mix(.8,1.15,texture2D(tA,vR*.043).r*4.);
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec2 vR;varying float vK;uniform float uOne,uWet;uniform sampler2D tA;float ln(float d,float w){float a=fwidth(vR.x);return 1.-smoothstep(w-a,w+a,abs(d));}
+// Procedural road surface in road coordinates (x across in m, y along in m): it is fixed to the road, so it streams past the bus.
+float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
+float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<4;i++){s+=a*vn(p);p=p*2.03+17.1;a*=.5;}return s;}
+vec3 roadNoise(vec3 a,out float rough){
+  vec2 r=vR; float px=max(fwidth(r.x),fwidth(r.y));
+  // broad discolouration (sun-bleached / darker strips) and blotches
+  float big=fb(r*vec2(.18,.035)),mid=fb(r*vec2(.9,.45)+3.7);
+  a*=.86+.22*big+.12*(mid-.5);
+  // patch repairs: darker rectangles, one in a few cells of 2.6 m x 7 m, with a lighter rim
+  vec2 cell=floor(vec2(r.x/2.6,r.y/7.)),fc=fract(vec2(r.x/2.6,r.y/7.)); float hp=h21(cell+.5);
+  vec2 lo=vec2(.12,.08)+.2*vec2(h21(cell+3.1),h21(cell+7.3)),hi=lo+vec2(.45,.5)+.25*vec2(h21(cell+9.9),h21(cell+1.7));
+  float inP=step(.9,hp)*step(lo.x,fc.x)*step(fc.x,hi.x)*step(lo.y,fc.y)*step(fc.y,hi.y);
+  float rim=inP*(1.-step(lo.x+.025,fc.x)*step(fc.x,hi.x-.025)*step(lo.y+.012,fc.y)*step(fc.y,hi.y-.012));
+  a=mix(a,a*.84,inP*(1.-rim)); a=mix(a,a*1.12,rim*.6);
+  // cracks: thin dark ridges of a warped noise, fading out where they would alias
+  float cn=abs(fb(r*vec2(.55,.22)+fb(r*.3)*2.)-.5); float crack=(1.-smoothstep(.0,.012+px*.05,cn))*step(.55,fb(r*vec2(.08,.05)+11.))*(1.-smoothstep(.15,.6,px));
+  a*=1.-.55*crack;
+  // oil and tyre stains along the middle of each lane, aggregate speckle near the camera
+  float lane=exp(-pow((abs(abs(r.x)-2.)),2.)*3.); a*=1.-.18*lane*smoothstep(.45,.75,fb(r*vec2(.6,.12)+5.));
+  float sp=h21(floor(r*38.)); a*=1.+(step(.93,sp)*.35-step(sp,.06)*.25)*(1.-smoothstep(.01,.05,px));
+  rough=.08*(mid-.5)-.12*lane+.06*inP;
+  return a;
+}`)
+      .replace('#include <map_fragment>', `vec3 a=texture2D(tA,vR*.31).rgb*mix(.8,1.15,texture2D(tA,vR*.043).r*4.);float rN;a=roadNoise(a,rN);
         float trk=exp(-pow((abs(abs(vR.x)-2.)-.85)*2.4,2.));a*=1.-.16*trk;
         float worn=.72+.28*step(.3,texture2D(tA,vR*.7).r*3.8);float dash=step(fract(vR.y/9.),.38);
         float c=ln(vR.x,.075)*mix(max(dash,step(.5,vK)),dash,uOne);a=mix(a,mix(vec3(.72,.52,.08),vec3(.74),uOne),c*worn);
         a=mix(a,vec3(.74),max(ln(vR.x+4.85,.075),ln(vR.x-4.85,.075))*worn*.95);
         diffuseColor.rgb*=a*mix(1.,.55,uWet);`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.16+.3*texture2D(tA,vR*.05).r,uWet*.85);');
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=clamp(roughnessFactor+rN,.3,1.);roughnessFactor=mix(roughnessFactor,.16+.3*texture2D(tA,vR*.05).r,uWet*.85);');
   };
   roadMat = m; lib.shared.add(m); return m;
 }

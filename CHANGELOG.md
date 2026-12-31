@@ -1,5 +1,10 @@
 # Thay đổi
 
+## 1.0.13 – 31/12/2026
+- **Mặt đường sinh bằng procedural noise**: thêm vết loang (chỗ bạc màu, chỗ sẫm), vết nứt, vết dầu và vệt lốp giữa mỗi làn, vài miếng vá đường, hạt đá khi nhìn gần, độ nhám thay đổi theo chỗ.
+  - Hoa văn gắn theo toạ độ của con đường, nên khi xe chạy, mặt đường dưới gầm trôi ra sau theo tốc độ. Mảng xám đồng đều dưới xe không còn trông như đứng yên đi theo xe.
+  - Tự mờ dần ở xa để không bị nhiễu răng cưa.
+
 ## 1.0.12 – 30/12/2026
 - **Quán trà đá – cốc trà đá đúng chỗ**: mỗi người có một cốc thủy tinh (trà, đá viên) đặt trên bàn trước mặt.
   - Thỉnh thoảng (mỗi 7–21 giây, không trùng lúc đang kể chuyện), người đó cúi người với tay cầm cốc, đưa lên miệng, ngửa đầu nhấp một ngụm rồi đặt cốc về chỗ cũ.
