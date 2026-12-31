@@ -33,3 +33,6 @@ button,select{font:inherit;color:inherit;background:rgba(245,239,223,.12);border
 
 #h-muster{left:50%;top:96px;transform:translateX(-50%);background:rgba(16,32,28,.78);border:1px solid var(--gold);color:#fff;padding:8px 16px;border-radius:6px;font-weight:600}
 #h-missions small{display:block;color:var(--gold);font-size:.82em;opacity:.9}
+#l-fail { display: flex; gap: 10px; margin-top: 18px; pointer-events: auto; }
+#l-fail button { padding: 9px 16px; border: 0; border-radius: 4px; background: #e2a336; color: #1c1608; font: inherit; font-size: 15px; cursor: pointer; }
+#l-fail button:disabled { opacity: .6; cursor: default; }

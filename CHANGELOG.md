@@ -1,5 +1,13 @@
 # Thay đổi
 
+## 1.1.1 – 31/12/2026
+- **Sửa lỗi game đứng mãi ở màn hình đen "Đang khởi động…"** (có từ 1.1.0).
+  - Nguyên nhân: bản 1.1.0 chờ nạp file nhân vật 3D trước khi bắt đầu nghe máy chủ trong máy. Nếu dữ liệu chuyến đi tới trước lúc nạp xong thì bị bỏ mất, và game chờ mãi.
+  - Nay dữ liệu tới sớm được giữ lại và xử lý ngay khi game sẵn sàng.
+- **Nhật ký khởi động**: từng bước khởi động kèm thời gian được ghi vào `app.log`.
+- Nếu khởi động đứng quá 25 giây, màn hình nêu rõ lý do và có nút Thử lại, Bảng điều khiển, Kiểm tra cập nhật.
+- Bài tự kiểm tra trước khi phát hành nay luôn thử đúng tình huống gây lỗi.
+
 ## 1.1.0 – 31/12/2026
 - **Nhân vật mới**: hai khuôn người (nam, nữ) chung một bộ xương 15 khớp. Trang phục, giày, phụ kiện, tóc là các lớp riêng xếp chồng lên khuôn.
 - **Tủ đồ may lại hoàn toàn** theo ảnh mẫu, 20 bộ phối sẵn gồm cả giày và phụ kiện:

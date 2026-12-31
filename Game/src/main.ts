@@ -1,3 +1,4 @@
+import { bootFail, bootHandover, bootReady, bootStep } from './core/bootlog.ts'; // first: it must see errors of every other module
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js';
@@ -36,7 +37,7 @@ import { takePhoto, TEMPLATES } from './ui/photo.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
 const SMOKE = params.get('smoke') === '1', PREFLIGHT = params.get('preflight') === '1', FAST = SMOKE || PREFLIGHT, DEV = params.get('dev') === '1', DEST = 'Chùa Thạch Long';
-const net = new Net(), hud = new Hud(), audio = new GameAudio(), player = new Player();
+bootStep('kết nối máy chủ trong máy'); const net = new Net(), hud = new Hud(), audio = new GameAudio(), player = new Player();
 const renderer = new THREE.WebGLRenderer({ canvas: $<HTMLCanvasElement>('view'), antialias: true, powerPreference: 'high-performance', preserveDrawingBuffer: SMOKE || DEV });
 const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(68, innerWidth / innerHeight, 0.08, 3000);
 installFilmGrade(); renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 0.92; renderer.shadowMap.type = THREE.PCFShadowMap; setAnisotropy(Math.min(8, renderer.capabilities.getMaxAnisotropy()));
@@ -45,7 +46,10 @@ const gov = new Governor(), sky = new Sky(renderer, scene, quality.shadow); let 
 
 let dogs: Dogs | null = null; const dogCount = (): number => (level === 'LOW' ? 5 : level === 'MEDIUM' ? 8 : 12);
 let road: RoadWorld | null = null, temple: ThachLongWorld | null = null, station: BusStationWorld | null = null, bus: Bus | null = null, parked: Bus | null = null, driver = new Driver(), driverMan: Human | null = null, traffic: Traffic | null = null;
-await loadWardrobe(peopleUrl, sheetUrl);
+bootStep(`đồ họa sẵn sàng (${hw.gpu}, ${level}), nạp nhân vật`);
+try { await loadWardrobe(peopleUrl, sheetUrl); } catch (e) { bootFail(`không nạp được nhân vật: ${e instanceof Error ? e.message : String(e)}`); throw e; }
+if (SMOKE) await new Promise((r) => setTimeout(r, 1500)); // self-test: the first snapshot must arrive before the game listens, as on a fast PC
+bootStep('nạp xong nhân vật');
 const conductor = new Human(7, 'conductor'), pax = new PassengerManager((id) => net.avatar(id)); const torch = new THREE.SpotLight('#fff4dc', 0, 45, 0.5, 0.6, 1.3); scene.add(torch, torch.target);
 let started = false, menuOpen = true, clock = 0, elapsed = 0, frame = 0, tele = 0, saveT = 0, parkT = 0, departT = -1, simSpeed = 1, micT = 0, template = 0, photoReq = false, busy = false, lastTrip = 0, signObj: THREE.Object3D | null = null, bag: THREE.Object3D | null = null, gatherEnd = 0, testVisit = false, roll = 0, nod = 0, autoDoor = false; let checkpoint: TripCheckpoint | null = null;
 /** Which world the next destination load builds, and whether the road is being entered from the bus station (a new trip, not a visit). */
@@ -143,7 +147,7 @@ async function benchmark(): Promise<void> { hud.big('Đang đo hiệu năng 15 g
 const reloadPage = (pre: boolean): void => { const u = new URL(location.href); if (pre) u.searchParams.set('preflight', '1'); else u.searchParams.delete('preflight'); location.replace(u.toString()); };
 const COMMANDS: Record<GameCommand, () => void> = { reload: () => reloadPage(false), preflight: () => {}, start: depart, photo: () => { photoReq = true; }, door: toggleDoor, gather, benchmark: () => void benchmark(), reset_road: () => void resetRoad(), to_station: () => void toStation(), test_destination: () => { testVisit = true; departT = -1; destKind = 'temple'; void coord.toDestination(DEST); }, test_return: () => void coord.toRoad(), emergency_return: () => { coord.cancel(); const go = (): void => { if (coord.transitioning) setTimeout(go, 300); else if (coord.world !== 'road') void coord.toRoad(); }; go(); }, reload_destination: () => void coord.reloadDestination(DEST) };
 
-net.onMessage = (m) => {
+net.listen((m) => {
   hud.message(m); if (m.type === 'chat' && m.userId) pax.chat(m.userId, m.text); if (m.type === 'command') { if (m.name === 'reload') { reloadPage(!!m.args?.preflight); return; } COMMANDS[m.name](); }
   if (m.type !== 'snapshot') return; const s = m.data; hud.render(s); pax.maxBubbles = s.settings.maxBubbles; pax.bubbleSeconds = s.settings.bubbleSeconds; pax.showTags = s.settings.hudProfile !== 'CLEAN'; pax.avatarFaces = s.settings.avatarFaces; audio.volume = s.settings.volume;
   ($('testmode') as HTMLElement).hidden = s.mode !== 'test';
@@ -153,15 +157,16 @@ net.onMessage = (m) => {
   if (bus || site()) pax.sync(s.passengers); lastTrip = s.trip.id;
   const lost = s.event?.template === 'lost_item' ? (s.event.data.seatId as string) : null; if (lost && !bag && bus) { const seat = bus.seat(lost); if (seat) { bag = mesh(new Builder().box(0.3, 0.24, 0.16, 0, 0.12, 0, '#a33a2a').box(0.2, 0.03, 0.03, 0, 0.3, 0, '#3a2018').geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 })); bag.position.set(seat.x * 0.35, seat.y, seat.z + 0.42); bus.body.add(bag); } } else if (!lost && bag) { bag.removeFromParent(); bag = null; }
   ($('m-q') as HTMLSelectElement).value = s.settings.quality; ($('m-vol') as HTMLInputElement).value = String(s.settings.volume); $('m-ver').textContent = `Phiên bản ${s.version} · ${hw.gpu.replace(/ANGLE \(|\)$/g, '').slice(0, 70)}`;
-};
+});
 async function boot(): Promise<void> {
+  bootHandover();
   if (net.snap!.trip.status === 'finished' && !FAST) { // the last trip ended: start the next one empty instead of replaying the old one
     const old = net.snap!.trip.id; await net.cmd('trip.create', { vehicleId: net.snap!.trip.vehicleId, vipSeats: net.snap!.trip.vipSeats });
     for (let i = 0; i < 40 && net.snap!.trip.id === old; i++) await new Promise((r) => setTimeout(r, 100)); }
   const s = net.snap!; forced = s.settings.quality; if (forced !== 'AUTO' && !SMOKE && !params.get('q')) level = forced as Level; applyQuality();
   const c = s.trip.checkpoint; if (c && c.tripId === s.trip.id && s.trip.status !== 'boarding') checkpoint = c; else if (s.trip.status !== 'boarding') checkpoint = { ...snapshotState(), roadS: s.trip.stopIndex > 0 || s.trip.status !== 'driving' ? STOP.s : ROUTE.startS, stopIndex: s.trip.stopIndex > 0 || s.trip.status !== 'driving' ? 1 : 0 };
   if (params.get('s')) checkpoint = { ...snapshotState(), roadS: Number(params.get('s')), stopIndex: 0 };
-  const resume = s.trip.status; if (await coord.boot()) { if (resume === 'exploring' || resume === 'gathering') net.send({ type: 'status', status: 'driving' }); if (resume === 'driving' && driver.stopIndex === 0) departT = 4; if (FAST) void smoke(); else if (DEV) { menu(false); } else menu(true); }
+  const resume = s.trip.status, ok = await coord.boot(); bootReady(ok); if (ok) { if (resume === 'exploring' || resume === 'gathering') net.send({ type: 'status', status: 'driving' }); if (resume === 'driving' && driver.stopIndex === 0) departT = 4; if (FAST) void smoke(); else if (DEV) { menu(false); } else menu(true); }
 }
 
 // ---------- input ----------
