@@ -52,12 +52,11 @@ export class TeaStall {
     const gold = new THREE.MeshStandardMaterial({ color: '#d4a63a', metalness: 0.9, roughness: 0.28 }), dark = new THREE.MeshStandardMaterial({ color: '#050506', metalness: 0, roughness: 0.55 });
     let seed = 5100;
     REGULARS.forEach((r, i) => {
-      let h = new Human(seed++); while (h.fem) { h.dispose(); h = new Human(seed++); } r.seed = seed - 1;
+      const L = r.look, wear: [string, string][] = [[i % 3 === 1 ? 'p_baggy' : 'p_wide', ['#4a4f5c', '#9fb0c6', '#5a5148'][i % 3]!], [i === 5 || i === 3 ? 'shirt' : 'tee2', ['#e9e4d8', '#3a4a5c', '#8c2f35', '#8fb0d6', '#c9ccd0', '#e9e6de'][i]!], ['leather', '#5a4030']];
+      if (L.hat) wear.push(['cap', L.hat]); if (L.glasses) wear.push(['glasses', '#0c0c0e']);
+      const h = new Human(r.seed = seed++, 'passenger', { look: { sex: 'nam', age: i === 0 || i === 2 ? 'young' : 'middle', wear, bag: null, hair: L.bald ? null : ['short2', 'short1', 'slick'][i % 3]!, hairCol: '#2c2522' } });
       const a = (i / 6) * Math.PI * 2 + Math.PI / 6; h.root.position.set(Math.sin(a) * (R + 0.08), 0, Math.cos(a) * (R + 0.08)); h.root.rotation.y = a; h.pose = 'sit'; h.gesture = 'none';
-      const put = (bone: Bone, o: THREE.Object3D): void => h.attach(bone, o), L = r.look;
-      if (L.bald) { const sk = new THREE.Mesh(new THREE.SphereGeometry(0.112, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.52), new THREE.MeshStandardMaterial({ color: h.skin, roughness: 0.55 })); sk.position.y = 0.105; put('head', sk); }
-      if (L.hat) { const cap = new THREE.Group(), cm = new THREE.MeshStandardMaterial({ color: L.hat, roughness: 0.8 }); const dome = new THREE.Mesh(new THREE.SphereGeometry(0.118, 20, 12, 0, Math.PI * 2, 0, Math.PI * 0.5), cm); const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.012, 16, 1, false, -Math.PI / 2, Math.PI), cm); brim.scale.set(1, 1, 1.25); brim.position.set(0, 0, -0.1); cap.add(dome, brim); cap.position.y = 0.14; put('head', cap); }
-      if (L.glasses) { const gl = new THREE.Group(); for (const x of [-0.04, 0.04]) { const lens = new THREE.Mesh(new THREE.BoxGeometry(0.058, 0.036, 0.008), dark); lens.position.set(x, 0, 0); gl.add(lens); } const br = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.008, 0.006), dark); br.position.set(0, 0.016, 0); gl.add(br); for (const x of [-0.1, 0.1]) { const arm = new THREE.Mesh(new THREE.BoxGeometry(0.006, 0.006, 0.12), dark); arm.position.set(x, 0.012, 0.06); gl.add(arm); } gl.position.set(0, 0.115, -0.095); put('head', gl); }
+      const put = (bone: Bone, o: THREE.Object3D): void => h.attach(bone, o);
       if (L.chain) { const ch = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.008, 6, 28), gold); ch.rotation.x = Math.PI / 2 - 0.55; ch.scale.set(1, 1.2, 1); ch.position.set(0, 0.19, -0.035); put('chest', ch); }
       if (L.pendant) { const pd = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.01, 14), gold); pd.rotation.x = Math.PI / 2; pd.position.set(0, 0.12, -0.13); put('chest', pd); }
       this.men.push(h); this.root.add(h.root);

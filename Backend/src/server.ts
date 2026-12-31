@@ -12,7 +12,7 @@ import { Engine } from './services/engine.ts';
 import { Simulator } from './services/simulator.ts';
 import { LISTS, runCommand, type Ctx, type Ports } from './api/commands.ts';
 
-const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
+const MIME: Record<string, string> = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.png': 'image/png', '.webp': 'image/webp', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml', '.woff2': 'font/woff2' };
 export interface ServerOptions { dataDir: string; webDir: string; port: number; version: string; token?: string; ports: Ports }
 export interface RunningServer { port: number; token: string; readonly engine: Engine; readonly mode: AppMode; ingest: (e: LiveEvent) => void; broadcast: (m: ServerMessage) => void; smoke: Promise<unknown>; photoDir: string; close(): Promise<void> }
 

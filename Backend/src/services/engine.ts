@@ -4,6 +4,7 @@ import type {
   TripStatus, TripView, VoteView, ConnectorStatus, EventSource,
 } from '../../../Shared/contracts/index.ts';
 import { normalizeText } from '../../../Shared/text.ts';
+import { AGE_NAME, GENDER_NAME, parsePersona, resolvePersona, type AgeGroup, type Gender, type Persona } from '../../../Shared/persona.ts';
 import { DESTINATIONS, ROUTE } from '../../../Shared/route.ts';
 import { TIERS, VEHICLES, vehicleById } from '../../../Shared/vehicles.ts';
 import type { Db } from '../database/db.ts';
@@ -164,12 +165,19 @@ export class Engine {
   }
   passengers(): Passenger[] {
     const t = this.trip();
-    return this.db.all<{ id: number; user_id: number; display_name: string; seat_id: string; seed: number; xp: number; tier: TierId; source: EventSource; av: number; ck: number }>(
-      `SELECT tp.id,tp.user_id,u.display_name,tp.seat_id,pp.seed,pp.xp,tp.tier,u.source,
+    return this.db.all<{ id: number; user_id: number; display_name: string; seat_id: string; seed: number; xp: number; tier: TierId; source: EventSource; av: number; ck: number; gender: Gender | null; age_group: AgeGroup | null; persona_source: 'chat' | 'admin' | null }>(
+      `SELECT tp.id,tp.user_id,u.display_name,tp.seat_id,pp.seed,pp.xp,pp.gender,pp.age_group,pp.persona_source,tp.tier,u.source,
         EXISTS(SELECT 1 FROM passenger_avatars a WHERE a.user_id=u.id AND a.status='ok') av, EXISTS(SELECT 1 FROM passenger_checkins c WHERE c.user_id=u.id AND c.trip_id=tp.trip_id) ck
        FROM trip_passengers tp JOIN users u ON u.id=tp.user_id JOIN passenger_profiles pp ON pp.user_id=u.id WHERE tp.trip_id=? AND tp.status='Occupied' ORDER BY tp.id`, t.id)
-      .map((r) => ({ id: r.id, userId: r.user_id, name: r.display_name, seatId: r.seat_id, seed: r.seed, xp: r.xp, tier: r.tier, source: r.source, hasAvatar: !!r.av, checkedIn: !!r.ck, level: this.level(r.xp) }));
+      .map((r) => ({ id: r.id, userId: r.user_id, name: r.display_name, seatId: r.seat_id, seed: r.seed, xp: r.xp, tier: r.tier, source: r.source, hasAvatar: !!r.av, checkedIn: !!r.ck, level: this.level(r.xp), ...resolvePersona(r.display_name, r.seed, r.gender, r.age_group, r.persona_source), lookSeed: (Math.imul(r.seed ^ Math.imul(t.id, 0x9e3779b1), 0x85ebca6b) >>> 1) || 1 }));
   }
+  /** Gender/age chosen by the viewer in chat or by the operator; null clears a value back to the automatic choice. */
+  setPersona(userId: number, p: { gender?: Gender | null; age?: AgeGroup | null }, source: 'chat' | 'admin'): void {
+    if (p.gender !== undefined) this.db.run('UPDATE passenger_profiles SET gender=?, persona_source=? WHERE user_id=?', p.gender, source, userId);
+    if (p.age !== undefined) this.db.run('UPDATE passenger_profiles SET age_group=?, persona_source=? WHERE user_id=?', p.age, source, userId);
+    this.onChange();
+  }
+  private personaFromChat(u: UserRow, p: Persona): string { this.setPersona(u.id, p, 'chat'); return `nhân vật ${[p.gender && GENDER_NAME[p.gender].toLowerCase(), p.age && AGE_NAME[p.age].toLowerCase()].filter(Boolean).join(', ')}`; }
   level(xp: number): string { return [...this.settings.levels].sort((a, b) => a.xp - b.xp).filter((l) => xp >= l.xp).at(-1)?.name ?? 'Khách mới'; }
   capacity(): number { return Math.min(this.settings.maxPassengers, vehicleById(this.trip().vehicleId).seats.length); }
 
@@ -269,6 +277,9 @@ export class Engine {
     const cmd = this.parseCommand(raw);
     let result = '';
     if (cmd) result = this.execute(cmd.name, cmd.rest, u);
+    // "nữ 25" on its own, or after the boarding word: "lên xe nữ 25"
+    const who = cmd ? (cmd.name === 'join' || cmd.name === 'joinVip') && cmd.rest ? parsePersona(/năm(?!\p{L})/iu.test(raw.normalize('NFC')) ? '-' : cmd.rest, true) : null : parsePersona(raw);
+    if (who) result = [result, this.personaFromChat(u, who)].filter(Boolean).join(' · ');
     const quiz = this.checkQuiz(u, raw);
     if (quiz) result = quiz;
     this.db.run('INSERT OR IGNORE INTO comments(event_id,trip_id,user_id,text,source,command,result,created_at) VALUES(?,?,?,?,?,?,?,?)', ev.id, t.id, u.id, text, ev.source, cmd?.name ?? null, result || null, this.now());

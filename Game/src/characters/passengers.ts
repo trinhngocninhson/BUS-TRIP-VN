@@ -2,10 +2,11 @@ import * as THREE from 'three';
 import type { Passenger, TierId } from '../../../Shared/contracts/index.ts';
 import type { Bus } from '../vehicle/bus.ts';
 import { Human, type Gesture } from './human.ts';
+import { faceTexture } from './wardrobe.ts';
 
 const COLORS: Record<TierId, string> = { free: '#e9e5da', standard: '#8fd0a8', premium: '#f0c257', vip: '#ff8f6b' };
 export interface Waypoint { x: number; z: number; next: number[]; spot?: 'photo' | 'pray' | 'look' }
-interface Entry { p: Passenger; h: Human; tag: THREE.Sprite; tagKey: string; bubble: THREE.Sprite | null; queue: string[]; bubbleT: number; gestT: number; path: THREE.Vector3[]; leaving: boolean; wp: number; wait: number; bye?: number; lined?: boolean }
+interface Entry { p: Passenger; h: Human; tag: THREE.Sprite; tagKey: string; bubble: THREE.Sprite | null; queue: string[]; bubbleT: number; gestT: number; path: THREE.Vector3[]; leaving: boolean; wp: number; wait: number; bye?: number; lined?: boolean; look: string; faced?: THREE.Texture | null }
 const FONT = '"Segoe UI", "Noto Sans", Arial, sans-serif';
 function sprite(w: number, h: number, draw: (g: CanvasRenderingContext2D) => void): THREE.Sprite { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d')!); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, toneMapped: false, fog: false })); s.renderOrder = 20; return s; }
 const kill = (s: THREE.Sprite | null): void => { if (s) { s.material.map?.dispose(); s.material.dispose(); s.removeFromParent(); } };
@@ -15,7 +16,7 @@ const kill = (s: THREE.Sprite | null): void => { if (s) { s.material.map?.dispos
 export function faceYaw(root: THREE.Object3D, at: THREE.Vector3, cam: THREE.Vector3): number { const p = root.parent ? root.parent.getWorldQuaternion(new THREE.Quaternion()) : new THREE.Quaternion(), yaw = new THREE.Euler().setFromQuaternion(p, 'YXZ').y + root.rotation.y, a = Math.atan2(-(cam.x - at.x), -(cam.z - at.z)) - yaw; return Math.atan2(Math.sin(a), Math.cos(a)); }
 export class PassengerManager {
   private map = new Map<number, Entry>(); private bus: Bus | null = null; private field: { root: THREE.Object3D; wps: Waypoint[]; ground: (x: number, z: number, y: number) => number | null } | null = null; private images = new Map<number, HTMLImageElement | null>();
-  showTags = true; maxBubbles = 8; bubbleSeconds = 6; /** Photo mode: visitors near the camera stop, face it and strike a pose. */ posing = false; /** End of trip: everyone has got off; the snapshot no longer brings them back. */ alighted = false;
+  private faceTex = new Map<number, THREE.Texture>(); /** Use profile photos as faces. */ avatarFaces = true; showTags = true; maxBubbles = 8; bubbleSeconds = 6; /** Photo mode: visitors near the camera stop, face it and strike a pose. */ posing = false; /** End of trip: everyone has got off; the snapshot no longer brings them back. */ alighted = false;
   /** Check-in muster: the conductor's position and facing (world). Visitors walk over and stand in neat rows of five facing him. */
   muster: { x: number; z: number; yaw: number } | null = null;
   /** User ids of visitors already standing in their place in the line. */
@@ -58,13 +59,17 @@ export class PassengerManager {
     for (const p of list) {
       let e = this.map.get(p.userId);
       if (e?.leaving) { this.remove(p.userId); e = undefined; }
+      const look = `${p.gender}|${p.age}|${p.lookSeed}`, make = (): Human => new Human(p.seed, 'passenger', { sex: p.gender, age: p.age, lookSeed: p.lookSeed });
+      if (e && e.look !== look) { // gender or age changed: same person, same place, new mould and clothes
+        const h = make(), o = e.h; h.root.position.copy(o.root.position); h.root.rotation.copy(o.root.rotation); h.pose = o.pose; h.gesture = o.gesture; o.root.parent?.add(h.root); h.root.add(e.tag); if (e.bubble) h.root.add(e.bubble); o.dispose(); e.h = h; e.look = look; e.faced = null;
+      }
       if (!e) {
-        const h = new Human(p.seed); e = { p, h, tag: sprite(8, 8, () => {}), tagKey: '', bubble: null, queue: [], bubbleT: 0, gestT: 1 + (p.seed % 90) / 10, path: [], leaving: false, wp: 0, wait: 1 }; this.map.set(p.userId, e);
+        const h = make(); e = { p, h, tag: sprite(8, 8, () => {}), tagKey: '', bubble: null, queue: [], bubbleT: 0, gestT: 1 + (p.seed % 90) / 10, path: [], leaving: false, wp: 0, wait: 1, look }; this.map.set(p.userId, e);
         if (this.bus) { this.bus.body.add(h.root); if (this.bus.doorOpen > 0.8 && this.bus.seat(p.seatId)) { e.path = this.walkPath(e, true); h.root.position.copy(e.path[0]!); } else this.seat(e); }
         else if (this.field) { this.field.root.add(h.root); const w = this.field.wps[0]!; h.root.position.set(w.x, this.field.ground(w.x, w.z, 5) ?? 0, w.z); }
       } else if (e.p.seatId !== p.seatId && this.bus) { e.p = p; e.path = []; this.seat(e); }
       e.p = p;
-      if (p.hasAvatar && !this.images.has(p.userId)) { this.images.set(p.userId, null); const im = new Image(); im.onload = () => { this.images.set(p.userId, im); }; im.src = this.avatarUrl(p.userId); }
+      if (p.hasAvatar && !this.images.has(p.userId)) { this.images.set(p.userId, null); const im = new Image(); im.onload = () => { this.images.set(p.userId, im); void faceTexture(im).then((t) => { this.faceTex.set(p.userId, t); }); }; im.src = this.avatarUrl(p.userId); }
       const img = this.images.get(p.userId) ?? null, key = `${p.name}|${p.seatId}|${p.level}|${p.tier}|${p.checkedIn}|${!!img}`;
       if (key !== e.tagKey) { e.tagKey = key; kill(e.tag); e.tag = this.makeTag(p, img); e.h.root.add(e.tag); }
     }
@@ -80,6 +85,7 @@ export class PassengerManager {
     let i = 0, slotK = 0; const wp = new THREE.Vector3(), nLine = this.muster ? [...this.map.values()].filter((e) => !e.leaving).length : 0;
     for (const [id, e] of this.map) {
       const r = e.h.root; r.getWorldPosition(wp); const dist = wp.distanceTo(cam);
+      const face = this.avatarFaces ? this.faceTex.get(id) ?? null : null; if (face !== (e.faced ?? null)) { e.faced = face; e.h.setFace(face); }
       if (e.leaving && e.wait > 0 && e.path.length) e.wait -= dt;
       else if (e.path.length) { const t = e.path[0]!, d = t.clone().sub(r.position), l = d.length(), step = dt * 1.5; e.h.pose = 'walk'; e.h.walkSpeed = 1.3; if (Math.hypot(d.x, d.z) > 0.02) r.rotation.y = Math.atan2(-d.x, -d.z); if (l <= step) { r.position.copy(t); e.path.shift(); if (!e.path.length) { if (e.leaving && e.bye) { e.h.pose = 'stand'; e.h.gesture = 'wave'; e.gestT = 99; r.rotation.y = Math.PI / 2; /* face the bus */ } else if (e.leaving) { this.remove(id); continue; } else this.seat(e); } } else r.position.addScaledVector(d, step / l); }
       else if (e.leaving && e.bye) { e.h.pose = 'stand'; e.h.gesture = 'wave'; if ((e.bye -= dt) <= 0) { this.remove(id); continue; } }

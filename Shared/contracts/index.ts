@@ -1,4 +1,5 @@
 // Versioned contracts shared by the connector, backend, admin and game.
+import type { AgeGroup, Gender, PersonaSource } from '../persona.ts';
 export const CONTRACT_VERSION = 1 as const;
 
 export type EventSource = 'MANUAL' | 'VISIBLE_UI_AUTOMATION' | 'SIMULATOR';
@@ -31,6 +32,8 @@ export type HudProfile = 'CLEAN' | 'FULL' | 'PHOTO' | 'STOP' | 'VOTING';
 export interface Passenger {
   id: number; userId: number; name: string; seatId: string; seed: number; level: string; xp: number;
   tier: TierId; source: EventSource; hasAvatar: boolean; checkedIn: boolean;
+  /** Character mould and wardrobe group; `personaSource` says who decided. `lookSeed` picks the outfit, new for every trip. */
+  gender: Gender; age: AgeGroup; personaSource: PersonaSource; lookSeed: number;
 }
 export interface TripCheckpoint {
   tripId: number; routeId: string; roadS: number; stopIndex: number; elapsed: number; vehicleId: string;
@@ -52,7 +55,7 @@ export interface Settings {
   weather: Weather; timeOfDay: number; wind: number; trafficDensity: number; laneMode: 'two_way' | 'one_way';
   quality: Quality; fpsLimit: 30 | 60; volume: number; maxSpeedKmh: number;
   /** Departure and return bus station (BUS_STATIONS id). */ stationId: string; /** Trip speed multiplier for driving (1, 1.5, 2, 3, 5). */ tripSpeed: number;
-  hudProfile: HudProfile; hud: Record<HudPart, boolean>; showLoadingText: boolean;
+  hudProfile: HudProfile; hud: Record<HudPart, boolean>; showLoadingText: boolean; /** Show the viewer's profile photo as the character's face. */ avatarFaces: boolean;
   liveUrl: string; connectorRiskAccepted: boolean; selectors: { row: string; name: string; text: string };
   referral: { enabled: boolean; xp: number; maxUses: number; hours: number };
   leaderboards: Record<LeaderboardId, boolean>;

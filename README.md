@@ -57,3 +57,6 @@ npm run dev:server   # chỉ backend + web, mở link in ra trong trình duyệt
 ```
 
 Mỗi lần đẩy code lên nhánh `main` (hoặc nhánh phát triển), GitHub Actions dựng bản cài Windows, cài thử và chạy bài tự kiểm tra trọn chuyến. Nếu số phiên bản trong `package.json` chưa có Release, workflow tự tạo Release mới, và các máy đã cài sẽ nhận cập nhật.
+
+## Nguồn mô hình người
+Khuôn người, da, mắt, tóc và vài món đồ cơ bản lấy từ [MakeHuman](http://www.makehumancommunity.org) và các gói cộng đồng của MakeHuman, giấy phép CC0 1.0 (tác giả tóc/đồ: culturalibre, Margaret Toigo, RehmanPolanski, Elvaerwyn, mindfront…). Trang phục, giày và phụ kiện theo mẫu được dựng riêng cho game, script nằm ở `Scripts/people`.

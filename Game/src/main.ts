@@ -26,6 +26,9 @@ import { Dogs } from './world/dogs.ts';
 import { Spray } from './world/spray.ts';
 import { FilmPass, FxPass, installFilmGrade } from './core/fx.ts';
 import { Human } from './characters/human.ts';
+import { loadWardrobe, OUTFITS, pickLook } from './characters/wardrobe.ts';
+import peopleUrl from '../assets/people.glb?url';
+import sheetUrl from '../assets/people.webp?url';
 import { faceYaw, PassengerManager } from './characters/passengers.ts';
 import { EYE, Player, type CamMode } from './player/player.ts';
 import { Hud } from './ui/hud.ts';
@@ -42,6 +45,7 @@ const gov = new Governor(), sky = new Sky(renderer, scene, quality.shadow); let 
 
 let dogs: Dogs | null = null; const dogCount = (): number => (level === 'LOW' ? 5 : level === 'MEDIUM' ? 8 : 12);
 let road: RoadWorld | null = null, temple: ThachLongWorld | null = null, station: BusStationWorld | null = null, bus: Bus | null = null, parked: Bus | null = null, driver = new Driver(), driverMan: Human | null = null, traffic: Traffic | null = null;
+await loadWardrobe(peopleUrl, sheetUrl);
 const conductor = new Human(7, 'conductor'), pax = new PassengerManager((id) => net.avatar(id)); const torch = new THREE.SpotLight('#fff4dc', 0, 45, 0.5, 0.6, 1.3); scene.add(torch, torch.target);
 let started = false, menuOpen = true, clock = 0, elapsed = 0, frame = 0, tele = 0, saveT = 0, parkT = 0, departT = -1, simSpeed = 1, micT = 0, template = 0, photoReq = false, busy = false, lastTrip = 0, signObj: THREE.Object3D | null = null, bag: THREE.Object3D | null = null, gatherEnd = 0, testVisit = false, roll = 0, nod = 0, autoDoor = false; let checkpoint: TripCheckpoint | null = null;
 /** Which world the next destination load builds, and whether the road is being entered from the bus station (a new trip, not a visit). */
@@ -141,7 +145,7 @@ const COMMANDS: Record<GameCommand, () => void> = { reload: () => reloadPage(fal
 
 net.onMessage = (m) => {
   hud.message(m); if (m.type === 'chat' && m.userId) pax.chat(m.userId, m.text); if (m.type === 'command') { if (m.name === 'reload') { reloadPage(!!m.args?.preflight); return; } COMMANDS[m.name](); }
-  if (m.type !== 'snapshot') return; const s = m.data; hud.render(s); pax.maxBubbles = s.settings.maxBubbles; pax.bubbleSeconds = s.settings.bubbleSeconds; pax.showTags = s.settings.hudProfile !== 'CLEAN'; audio.volume = s.settings.volume;
+  if (m.type !== 'snapshot') return; const s = m.data; hud.render(s); pax.maxBubbles = s.settings.maxBubbles; pax.bubbleSeconds = s.settings.bubbleSeconds; pax.showTags = s.settings.hudProfile !== 'CLEAN'; pax.avatarFaces = s.settings.avatarFaces; audio.volume = s.settings.volume;
   ($('testmode') as HTMLElement).hidden = s.mode !== 'test';
   if (!started) { started = true; void boot(); return; }
   if (s.settings.quality !== forced) { forced = s.settings.quality; const n = forced === 'AUTO' ? hw.level : (forced as Level); if (!SMOKE && !params.get('q') && n !== level) { level = n; gov.scale = 1; applyQuality(); hud.toast(`Đồ họa ${level}. Mật độ cảnh vật đổi ở lần tải cảnh tiếp theo.`); } }
@@ -258,4 +262,4 @@ async function smoke(): Promise<void> {
   const u = new URL(location.href); u.searchParams.delete('preflight'); history.replaceState(null, '', u.toString());
   hud.big(ok ? 'Kiểm tra trước khi LIVE: ĐẠT. Xem chi tiết trong Bảng điều khiển.' : 'Kiểm tra trước khi LIVE: CÓ LỖI. Xem chi tiết trong Bảng điều khiển.', 10); menu(true);
 }
-if (DEV) Object.assign(window, { G: { get driver() { return driver; }, setHour: (h: number) => { hourNow = h; }, get fx() { return fx; }, get dogs() { return dogs; }, get bus() { return bus; }, get temple() { return temple; }, get station() { return station; }, muster, newTrip, goStation: () => { destKind = 'station'; void coord.toDestination(stationName()); }, get road() { return road; }, player, camera, coord, net, pax, renderer, sky, gather, setSim: (n: number) => { simSpeed = n; }, view: (x: number, y: number, z: number, yaw: number, p: number) => { player.setMode('free', camera); player.free.set(x, y, z); player.yaw = yaw; player.pitch = p; } } });
+if (DEV) Object.assign(window, { G: { THREE, scene, Human, pickLook, OUTFITS, get driver() { return driver; }, setHour: (h: number) => { hourNow = h; }, get fx() { return fx; }, get dogs() { return dogs; }, get bus() { return bus; }, get temple() { return temple; }, get station() { return station; }, muster, newTrip, goStation: () => { destKind = 'station'; void coord.toDestination(stationName()); }, get road() { return road; }, player, camera, coord, net, pax, renderer, sky, gather, setSim: (n: number) => { simSpeed = n; }, view: (x: number, y: number, z: number, yaw: number, p: number) => { player.setMode('free', camera); player.free.set(x, y, z); player.yaw = yaw; player.pitch = p; } } });

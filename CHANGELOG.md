@@ -1,5 +1,16 @@
 # Thay đổi
 
+## 1.1.0 – 31/12/2026
+- **Nhân vật mới**: hai khuôn người (nam, nữ) chung một bộ xương 15 khớp. Trang phục, giày, phụ kiện, tóc là các lớp riêng xếp chồng lên khuôn.
+- **Tủ đồ may lại hoàn toàn** theo ảnh mẫu, 20 bộ phối sẵn gồm cả giày và phụ kiện:
+  - Nam: blazer rộng + balo ca rô; áo sát nách + quần dù + túi đeo chéo; bomber + hoodie + mũ lông + dây chuyền sao; áo phao gile + boots cổ cao; áo thun + jeans rộng; sơ mi.
+  - Nữ: cardigan gân + jeans ống loe + túi trần trám; áo một dây + quần dù; áo chấm bi xoè eo + ren trắng; váy hồng xếp tầng ren; váy trắng dây đan + giày đỏ; váy xanh phồng đính hoa; váy trắng nhiều tầng; váy nơ nhỏ + chuỗi ngọc trai; váy chấm bi lệch vai; áo dài.
+  - Màu đổi ngẫu nhiên theo từng người. Trẻ em và người lớn tuổi chỉ mặc các bộ kín đáo, hợp tuổi.
+- **Giới tính và độ tuổi** của người xem: khách tự gõ trong chat ("nữ 25", "LÊN XE nam 40", "bé gái"), bạn chọn trong Bảng điều khiển → Hành khách, đoán giới tính theo tên hiển thị, không có gì thì ngẫu nhiên. TikTok không cung cấp hai thông tin này và game không đoán từ ảnh.
+- **Khuôn mặt dùng ảnh đại diện TikTok** của người xem (tắt được trong Bảng điều khiển). Chưa tải được ảnh thì dùng mặt mặc định.
+- Khi ngồi, váy ôm theo chân và phủ tới gối; túi xách và balo được cất đi.
+- Chủ quán, khách quán trà, tài xế, lơ xe cũng dùng nhân vật mới.
+
 ## 1.0.14 – 31/12/2026
 - **Đồ họa điện ảnh** (tự bật theo mức đồ họa; mức THẤP chỉ có chỉnh màu, bóng mềm nhẹ và nước văng ít):
   - **Đường ướt / khô**: khi mưa, mặt đường ướt dần theo từng mảng và bóng loáng phản chiếu bầu trời. Vũng nước nằm trong vệt bánh xe thì phẳng và bóng như gương. Chỗ khô vẫn nhám, không bóng.

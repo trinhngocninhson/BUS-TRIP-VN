@@ -45,4 +45,9 @@ CREATE TABLE system_logs(id INTEGER PRIMARY KEY, level TEXT NOT NULL, area TEXT 
 CREATE TABLE admin_audit_logs(id INTEGER PRIMARY KEY, command TEXT NOT NULL, args TEXT NOT NULL, ok INTEGER NOT NULL, error TEXT, created_at INTEGER NOT NULL);
 CREATE TABLE connector_health(id INTEGER PRIMARY KEY, adapter TEXT NOT NULL, state TEXT NOT NULL, detail TEXT NOT NULL, created_at INTEGER NOT NULL);
 `,
+`
+ALTER TABLE passenger_profiles ADD COLUMN gender TEXT;
+ALTER TABLE passenger_profiles ADD COLUMN age_group TEXT;
+ALTER TABLE passenger_profiles ADD COLUMN persona_source TEXT;
+`,
 ];

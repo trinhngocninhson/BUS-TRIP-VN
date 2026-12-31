@@ -6,7 +6,7 @@ export const DEFAULT_SETTINGS: Settings = {
   keywords: { join: ['LÊN XE'], joinVip: ['LÊN XE VIP', 'XE CAO CẤP', 'VIP'], leave: ['XUỐNG XE'], checkin: ['CHECKIN', 'CHECK IN'], photo: ['CHỤP ẢNH'], vote: ['BÌNH CHỌN'], invite: ['RỦ BẠN'], mission: ['NHIỆM VỤ'] },
   weather: 'clear', timeOfDay: 8.5, wind: 0.5, trafficDensity: 0.6, laneMode: 'two_way', quality: 'AUTO', fpsLimit: 60, volume: 0.7, maxSpeedKmh: 55, stationId: 'thai_nguyen', tripSpeed: 1,
   hudProfile: 'FULL', hud: { trip: true, vehicle: true, location: true, minimap: true, passengers: true, chat: true, missions: true, events: true, vote: true, gifts: true, leaderboard: false },
-  showLoadingText: true, liveUrl: '', connectorRiskAccepted: false,
+  showLoadingText: true, avatarFaces: true, liveUrl: '', connectorRiskAccepted: false,
   selectors: { row: '[data-e2e="chat-message"]', name: '[data-e2e="message-owner-name"]', text: '[data-e2e="chat-message-text"], .break-words' },
   referral: { enabled: true, xp: 30, maxUses: 20, hours: 24 },
   leaderboards: { xp: true, checkins: true, missions: true, trips: true, connectors: true },
