@@ -1,5 +1,10 @@
 # Thay đổi
 
+## 1.2.0 – 01/01/2027
+- **Người ở bến xe cử động**: lấy điện thoại từ túi ra xem (bàn tay ngửa, máy nằm trong lòng bàn tay) rồi cất lại, ngó nghiêng xe cộ, vẫy tay, nói chuyện, đi một quãng ngắn rồi quay về chỗ cũ. Lúc đứng nghỉ vẫn đổi chân nhẹ nhàng.
+- **Bến xe Miền Đông (TP. Hồ Chí Minh)**: sáu anh em đứng cạnh nhau, xung quanh là 5 ô tô và 1 mô tô thể thao, mỗi người nói chuyện riêng. Các bến ở Hà Nội và Thái Nguyên vẫn là bàn trà đá.
+- Sáu người này là nhân vật hư cấu; xe do game tự thiết kế, không mang tên hãng.
+
 ## 1.1.1 – 31/12/2026
 - **Sửa lỗi game đứng mãi ở màn hình đen "Đang khởi động…"** (có từ 1.1.0).
   - Nguyên nhân: bản 1.1.0 chờ nạp file nhân vật 3D trước khi bắt đầu nghe máy chủ trong máy. Nếu dữ liệu chuyến đi tới trước lúc nạp xong thì bị bỏ mất, và game chờ mãi.

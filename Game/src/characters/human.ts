@@ -7,13 +7,20 @@ import { bagGeometry, clothMat, dress, faceGeometry, handBag, pickLook, restOf, 
 
 export type { Bone, Role };
 export type Pose = 'sit' | 'recline' | 'stand' | 'walk' | 'drive';
-export type Gesture = 'none' | 'wave' | 'phone' | 'look' | 'talk' | 'clap' | 'photo' | 'pray' | 'pose' | 'drink';
+export type Gesture = 'none' | 'wave' | 'phone' | 'look' | 'talk' | 'clap' | 'photo' | 'pray' | 'pose' | 'drink' | 'watch' | 'pocket';
 /** What decides a person's appearance; anything left out is picked from the seed. */
 export interface HumanOpts { sex?: Gender; age?: AgeGroup; lookSeed?: number; look?: Partial<Look> }
 
+/** A phone lying in the open right palm, screen up. Shared by everybody. */
+let phoneParts: [THREE.BufferGeometry, THREE.Material, THREE.BufferGeometry, THREE.Material] | null = null;
+function phoneProp(): THREE.Group {
+  phoneParts ??= [new THREE.BoxGeometry(0.012, 0.155, 0.075), new THREE.MeshStandardMaterial({ color: '#15171a', roughness: 0.35, metalness: 0.5 }), new THREE.PlaneGeometry(0.067, 0.142).rotateY(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: '#0d1a26', emissive: '#a9cdf0', emissiveIntensity: 0.75, roughness: 0.15 })];
+  for (const p of phoneParts) if (p instanceof THREE.Material) lib.shared.add(p); else p.userData.shared = true;
+  const g = new THREE.Group(), body = new THREE.Mesh(phoneParts[0], phoneParts[1]), screen = new THREE.Mesh(phoneParts[2], phoneParts[3]); body.castShadow = true; screen.position.x = -0.0065; g.add(body, screen); return g;
+}
 export class Human {
   readonly root = new THREE.Group(); private b = {} as Record<Bone, THREE.Bone>; private geo: THREE.BufferGeometry; private skel: THREE.Skeleton;
-  pose: Pose = 'stand'; gesture: Gesture = 'none'; private phase: number; private t = 0; walkSpeed = 1.2; steer = 0; readonly scale: number; readonly fem: boolean; /** Skin colour, for props that must match it (e.g. a shaved head). */ readonly skin: THREE.Color; /** 'drink' gesture progress 0..1: reach for the cup, lift it to the mouth, sip, put it back. */ drink = 0; /** Head turn toward the camera while posing (radians, body-relative). */ faceYaw = 0; private cur: Record<string, [number, number, number]> = {}; private hipY = 0.93; private kid = false; private old = false; private mesh: THREE.SkinnedMesh; private bag: THREE.Mesh | null = null; private hand: THREE.Mesh | null = null; private wide = false; private heel = 0; private shapes: [THREE.BufferAttribute, THREE.BufferAttribute] | null = null; private face: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null; private plain: number; /** Hip height when standing. */ private stand: number; /** The clothes this person wears. */ readonly look: Look;
+  pose: Pose = 'stand'; gesture: Gesture = 'none'; private phase: number; private t = 0; walkSpeed = 1.2; steer = 0; readonly scale: number; readonly fem: boolean; /** Skin colour, for props that must match it (e.g. a shaved head). */ readonly skin: THREE.Color; /** 'drink' gesture progress 0..1: reach for the cup, lift it to the mouth, sip, put it back. */ drink = 0; /** The phone is in the hand even though the gesture is not 'phone' (on its way back to the pocket). */ holding = false; private phone: THREE.Group | null = null; /** Head turn toward the camera while posing (radians, body-relative). */ faceYaw = 0; private cur: Record<string, [number, number, number]> = {}; private hipY = 0.93; private kid = false; private old = false; private mesh: THREE.SkinnedMesh; private bag: THREE.Mesh | null = null; private hand: THREE.Mesh | null = null; private wide = false; private heel = 0; private shapes: [THREE.BufferAttribute, THREE.BufferAttribute] | null = null; private face: THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial> | null = null; private plain: number; /** Hip height when standing. */ private stand: number; /** The clothes this person wears. */ readonly look: Look;
   constructor(seed: number, role: Role = 'passenger', o: HumanOpts = {}) {
     const r = rng(seed), sex = o.sex ?? o.look?.sex ?? (role === 'passenger' && r() < 0.5 ? 'nu' : 'nam'), q = r(), age = o.age ?? o.look?.age ?? (role !== 'passenger' ? 'middle' : q < 0.55 ? 'young' : q < 0.85 ? 'middle' : 'old');
     const look = this.look = { ...pickLook(o.lookSeed ?? seed, sex, age, role), ...o.look }, R = restOf(look.sex), { geo, plain, lap } = dress(look), mat = clothMat(); lib.shared.add(mat);
@@ -47,9 +54,15 @@ export class Human {
     if (this.pose === 'recline') { hy = 0.17; set('hips', -0.72); set('spine', 0.05 + breathe); set('neck', 0.25); for (const L of ['L', 'R'] as const) { const q = L === 'L' ? -1 : 1; set(`leg${L}`, 0.72 + 1.45, 0, q * 0.05); set(`shin${L}`, -0.12 - 0.5); set(`arm${L}`, 0.2, 0, q * 0.12); set(`fore${L}`, 0.9, q * -0.7); } }
     if (this.pose === 'drive') { for (const L of ['L', 'R'] as const) { const q = L === 'L' ? -1 : 1; set(`arm${L}`, 0.88 + q * this.steer * 0.6, 0, q * 0.02); set(`fore${L}`, 0.62 - q * this.steer * 0.3, q * -0.22); } set('legR', 1.45, 0, 0.1); set('shinR', -1.1); set('head', s(T * 0.4) * 0.03, -this.steer * 0.8 + s(T * 0.17) * 0.16); }
     if (this.pose === 'walk') { const w = T * this.walkSpeed * 4.4, k = clamp(this.walkSpeed / 1.4, 0.5, 1.4); hy = H - 0.022 * k + Math.abs(s(w)) * 0.022 * k; set('hips', 0, s(w) * 0.07 * k); set('chest', this.old ? -0.12 : 0.03, -s(w) * 0.1 * k); for (const L of ['L', 'R'] as const) { const q = L === 'L' ? 1 : -1, a = s(w) * q; set(`leg${L}`, a * 0.48 * k); set(`shin${L}`, -Math.max(0, Math.cos(w) * q) * 0.95 * k - 0.06); set(`foot${L}`, a > 0 ? 0.1 : -0.18 * k); set(`arm${L}`, -a * 0.42 * k, 0, L === 'L' ? -0.07 : 0.07); set(`fore${L}`, 0.32 + Math.max(0, -a) * 0.35); } }
+    if (this.pose === 'stand') { const w = s(T * 0.43); set('hips', 0, w * 0.04, w * 0.03); set('spine', breathe, 0, -w * 0.035); set('legL', 0, 0, -w * 0.03); set('legR', 0, 0, -w * 0.03); } // weight shifts from one leg to the other
+    const ph = this.gesture === 'phone' || this.holding; if (ph && !this.phone) { this.phone = phoneProp(); this.phone.position.set(this.fem ? -0.03 : -0.034, this.fem ? -0.3 : -0.345, -0.012); this.b.foreR.add(this.phone); } if (this.phone) this.phone.visible = ph;
     switch (this.gesture) {
       case 'wave': set('armR', 2.55, 0, 0.35 + s(T * 7) * 0.08); set('foreR', 0.35, 0, s(T * 7) * 0.4); break;
-      case 'phone': set('armR', 0.72, 0, -0.05); set('foreR', 1.7, 0.4); set('neck', -0.3); set('head', -0.22 + s(T * 0.5) * 0.03, 0.05); break;
+      case 'phone': // forearm turned so the palm faces up with the phone lying in it; the thumb hand nudges now and then
+        set('armR', 0.5, 0, -0.06); set('foreR', 1.32 + s(T * 0.9) * 0.03, -1.4, 0.12 + s(T * 2.3) * 0.02); set('neck', -0.3); set('head', -0.24 + s(T * 0.5) * 0.04, -0.12 + s(T * 0.37) * 0.05); break;
+      case 'pocket': set('armR', -0.42, 0, 0.16); set('foreR', 0.78 + s(T * 6) * 0.05, -0.1, -0.12); set('neck', -0.14); set('head', -0.14, -0.25); break; // hand in the trouser pocket
+      case 'watch': { const q = s(T * 0.75) + s(T * 0.31) * 0.5; // peers left and right at the traffic, leaning out to see past it
+        set('neck', -0.05, q * 0.3); set('head', -0.02 + s(T * 0.9) * 0.05, q * 0.5); if (!sit) { set('spine', 0.02 + breathe - Math.abs(q) * 0.07, q * 0.14, -q * 0.07); set('chest', breathe, q * 0.14); } break; }
       case 'look': set('neck', 0, s(this.phase * 9) * 0.45); set('head', 0.02, s(this.phase * 9) * 0.6 + s(T * 0.4) * 0.12); break;
       case 'talk': set('head', s(T * 2.6) * 0.06, s(this.phase * 5) * 0.65); set('armR', 0.55 + s(T * 2.1) * 0.15, 0, 0.1); set('foreR', 1.35 + s(T * 2.9) * 0.28, 0.3); break;
       case 'clap': { const c = Math.abs(s(T * 8)) * 0.24; set('armL', 0.9, 0, 0.12 - c); set('armR', 0.9, 0, -0.12 + c); set('foreL', 1.0, -0.55); set('foreR', 1.0, 0.55); break; }

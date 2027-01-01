@@ -4,14 +4,14 @@ import { Builder } from './geo.ts';
 
 /** A roadside tea stall (quán trà đá) at the bus station: a low table, six plastic stools and six regulars
  *  who take turns telling their own story in speech bubbles. All six are invented characters. */
-interface Regular { name: string; seed: number; look: { hat?: string; glasses?: boolean; chain?: boolean; pendant?: boolean; bald?: boolean }; lines: string[] }
-const REGULARS: Regular[] = [
-  { name: 'Anh Tư Mũ Trắng', seed: 0, look: { hat: '#f1efe8', chain: true }, lines: ['Sáng nay tôi ra bến từ 5 giờ, xe đầu tiên đi Thạch Long chật kín.', 'Cốc trà đá 3 nghìn mà ngồi được cả buổi, sướng hơn quán cà phê.', 'Ai đi chùa nhớ mua chai nước, đường lên hang dốc lắm.', 'Mai có đoàn 40 khách nữa, bến lại vui.'] },
-  { name: 'Chú Bảy Kính Đen', seed: 0, look: { glasses: true, bald: true, pendant: true }, lines: ['Đeo kính đen cho đỡ chói thôi, chứ tôi hiền lắm.', 'Ngày xưa đường này toàn đá, giờ trải nhựa đi êm ru.', 'Thằng cháu tôi làm lơ xe, hôm nào cũng kể khách vui.', 'Uống trà đi, chuyện gì rồi cũng qua.'] },
-  { name: 'Anh Ba Dây Chuyền', seed: 0, look: { chain: true, pendant: true, glasses: true }, lines: ['Dây chuyền này mạ thôi, ai hỏi tôi cũng nói thật.', 'Hôm qua tắc đường ở cầu, xe nhích từng tí một.', 'Đi xe khách thì nhớ thắt dây an toàn nhé các bác.', 'Cho thêm đĩa hướng dương nữa chị ơi!'] },
-  { name: 'Chú Sáu Xe Ôm', seed: 0, look: { hat: '#2f5d3a' }, lines: ['Ai xuống bến cần xe ôm thì gọi tôi, giá rẻ.', 'Chạy xe ôm hai mươi năm, đường nào tôi cũng thuộc.', 'Trời này mà mưa thì khách đông lắm.', 'Thôi tôi chạy một cuốc rồi quay lại uống tiếp.'] },
-  { name: 'Anh Năm Trọc', seed: 0, look: { bald: true, chain: true }, lines: ['Cạo trọc cho mát, mùa hè ở bến nóng như rang.', 'Tôi bán vé ở quầy số 3, ai cần cứ hỏi.', 'Chuyến về muộn nhất là 8 giờ tối nhé.', 'Ngồi đây xem xe ra vào cũng vui phết.'] },
-  { name: 'Anh Hai Áo Hoa', seed: 0, look: { hat: '#1d1d1f', glasses: true }, lines: ['Áo hoa này vợ mua cho, mặc đi đâu cũng có người hỏi.', 'Tối qua xem bóng đá, giờ vẫn còn buồn ngủ.', 'Lên chùa Thạch Long nhớ chụp ảnh tháp cờ, đẹp lắm.', 'Ai thua cờ tướng thì trả tiền trà nhé!'] },
+export interface Regular { name: string; look: { hat?: string; glasses?: boolean; chain?: boolean; pendant?: boolean; bald?: boolean }; lines: string[] }
+export const REGULARS: Regular[] = [
+  { name: 'Anh Tư Mũ Trắng', look: { hat: '#f1efe8', chain: true }, lines: ['Sáng nay tôi ra bến từ 5 giờ, xe đầu tiên đi Thạch Long chật kín.', 'Cốc trà đá 3 nghìn mà ngồi được cả buổi, sướng hơn quán cà phê.', 'Ai đi chùa nhớ mua chai nước, đường lên hang dốc lắm.', 'Mai có đoàn 40 khách nữa, bến lại vui.'] },
+  { name: 'Chú Bảy Kính Đen', look: { glasses: true, bald: true, pendant: true }, lines: ['Đeo kính đen cho đỡ chói thôi, chứ tôi hiền lắm.', 'Ngày xưa đường này toàn đá, giờ trải nhựa đi êm ru.', 'Thằng cháu tôi làm lơ xe, hôm nào cũng kể khách vui.', 'Uống trà đi, chuyện gì rồi cũng qua.'] },
+  { name: 'Anh Ba Dây Chuyền', look: { chain: true, pendant: true, glasses: true }, lines: ['Dây chuyền này mạ thôi, ai hỏi tôi cũng nói thật.', 'Hôm qua tắc đường ở cầu, xe nhích từng tí một.', 'Đi xe khách thì nhớ thắt dây an toàn nhé các bác.', 'Cho thêm đĩa hướng dương nữa chị ơi!'] },
+  { name: 'Chú Sáu Xe Ôm', look: { hat: '#2f5d3a' }, lines: ['Ai xuống bến cần xe ôm thì gọi tôi, giá rẻ.', 'Chạy xe ôm hai mươi năm, đường nào tôi cũng thuộc.', 'Trời này mà mưa thì khách đông lắm.', 'Thôi tôi chạy một cuốc rồi quay lại uống tiếp.'] },
+  { name: 'Anh Năm Trọc', look: { bald: true, chain: true }, lines: ['Cạo trọc cho mát, mùa hè ở bến nóng như rang.', 'Tôi bán vé ở quầy số 3, ai cần cứ hỏi.', 'Chuyến về muộn nhất là 8 giờ tối nhé.', 'Ngồi đây xem xe ra vào cũng vui phết.'] },
+  { name: 'Anh Hai Áo Hoa', look: { hat: '#1d1d1f', glasses: true }, lines: ['Áo hoa này vợ mua cho, mặc đi đâu cũng có người hỏi.', 'Tối qua xem bóng đá, giờ vẫn còn buồn ngủ.', 'Lên chùa Thạch Long nhớ chụp ảnh tháp cờ, đẹp lắm.', 'Ai thua cờ tướng thì trả tiền trà nhé!'] },
 ];
 /** Table top height, glass height, and the point of the 'drink' gesture where the hand is on the table. */
 const TOP = 0.445, CUP_H = 0.11, REACH = 0.21, DRINK_SECONDS = 4.6;
@@ -19,7 +19,7 @@ const glassMat = new THREE.MeshStandardMaterial({ color: '#e8f2f5', transparent:
 const teaMat = new THREE.MeshStandardMaterial({ color: '#b5742a', transparent: true, opacity: 0.85, roughness: 0.2 }), iceMat = new THREE.MeshStandardMaterial({ color: '#f4fbff', transparent: true, opacity: 0.8, roughness: 0.05 });
 const FONT = '"Segoe UI", "Noto Sans", Arial, sans-serif';
 
-function bubble(name: string, text: string): THREE.Sprite {
+export function bubble(name: string, text: string): THREE.Sprite {
   const c = document.createElement('canvas'), g0 = c.getContext('2d')!; g0.font = `30px ${FONT}`;
   const lines: string[] = []; let cur = ''; for (const w of text.split(' ')) { const n = cur ? cur + ' ' + w : w; if (g0.measureText(n).width > 400 && cur) { lines.push(cur); cur = w; } else cur = n; } lines.push(cur);
   const W = Math.ceil(Math.min(460, Math.max(200, ...lines.map((l) => g0.measureText(l).width + 48)))), H = lines.length * 38 + 84; c.width = W; c.height = H; const g = c.getContext('2d')!;
@@ -28,6 +28,19 @@ function bubble(name: string, text: string): THREE.Sprite {
   g.fillStyle = '#1c2227'; g.font = `30px ${FONT}`; lines.forEach((l, i) => g.fillText(l, W / 2, 66 + i * 38, W - 24));
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true }));
   s.center.set(0.5, 0); s.scale.set(W / 300, H / 300, 1); s.renderOrder = 22; return s;
+}
+
+/** One of the six regulars: men only, each with their own look. Used sitting at the tea stall and standing at the car meet. */
+export function makeRegular(i: number): Human {
+  const r = REGULARS[i]!;
+  const gold = new THREE.MeshStandardMaterial({ color: '#d4a63a', metalness: 0.9, roughness: 0.28 }), dark = new THREE.MeshStandardMaterial({ color: '#050506', metalness: 0, roughness: 0.55 });
+  const L = r.look, wear: [string, string][] = [[i % 3 === 1 ? 'p_baggy' : 'p_wide', ['#4a4f5c', '#9fb0c6', '#5a5148'][i % 3]!], [i === 5 || i === 3 ? 'shirt' : 'tee2', ['#e9e4d8', '#3a4a5c', '#8c2f35', '#8fb0d6', '#c9ccd0', '#e9e6de'][i]!], ['leather', '#5a4030']];
+  if (L.hat) wear.push(['cap', L.hat]); if (L.glasses) wear.push(['glasses', '#0c0c0e']);
+  const h = new Human(5100 + i, 'passenger', { look: { sex: 'nam', age: i === 0 || i === 2 ? 'young' : 'middle', wear, bag: null, hair: L.bald ? null : ['short2', 'short1', 'slick'][i % 3]!, hairCol: '#2c2522' } });
+  const put = (bone: Bone, o: THREE.Object3D): void => h.attach(bone, o);
+  if (L.chain) { const ch = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.008, 6, 28), gold); ch.rotation.x = Math.PI / 2 - 0.55; ch.scale.set(1, 1.2, 1); ch.position.set(0, 0.19, -0.035); put('chest', ch); }
+  if (L.pendant) { const pd = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.01, 14), gold); pd.rotation.x = Math.PI / 2; pd.position.set(0, 0.12, -0.13); put('chest', pd); }
+  return h;
 }
 
 export class TeaStall {
@@ -48,17 +61,9 @@ export class TeaStall {
     const m = new THREE.Mesh(b.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.7 })); m.castShadow = true; m.receiveShadow = true; this.root.add(m);
     const sign = document.createElement('canvas'); sign.width = 256; sign.height = 96; const sg = sign.getContext('2d')!; sg.fillStyle = '#fff4d8'; sg.fillRect(0, 0, 256, 96); sg.fillStyle = '#b5281e'; sg.font = `bold 52px ${FONT}`; sg.textAlign = 'center'; sg.textBaseline = 'middle'; sg.fillText('TRÀ ĐÁ', 128, 50);
     const st = new THREE.CanvasTexture(sign); st.colorSpace = THREE.SRGBColorSpace; for (const s of [1, -1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(1.0, 0.38), new THREE.MeshStandardMaterial({ map: st, roughness: 0.6 })); p.position.set(-2.6, 0.5, -0.4 + s * 0.31); p.rotation.y = s > 0 ? 0 : Math.PI; this.root.add(p); }
-    // The six regulars: men only (seeds picked so the body is male), each with their own look
-    const gold = new THREE.MeshStandardMaterial({ color: '#d4a63a', metalness: 0.9, roughness: 0.28 }), dark = new THREE.MeshStandardMaterial({ color: '#050506', metalness: 0, roughness: 0.55 });
-    let seed = 5100;
     REGULARS.forEach((r, i) => {
-      const L = r.look, wear: [string, string][] = [[i % 3 === 1 ? 'p_baggy' : 'p_wide', ['#4a4f5c', '#9fb0c6', '#5a5148'][i % 3]!], [i === 5 || i === 3 ? 'shirt' : 'tee2', ['#e9e4d8', '#3a4a5c', '#8c2f35', '#8fb0d6', '#c9ccd0', '#e9e6de'][i]!], ['leather', '#5a4030']];
-      if (L.hat) wear.push(['cap', L.hat]); if (L.glasses) wear.push(['glasses', '#0c0c0e']);
-      const h = new Human(r.seed = seed++, 'passenger', { look: { sex: 'nam', age: i === 0 || i === 2 ? 'young' : 'middle', wear, bag: null, hair: L.bald ? null : ['short2', 'short1', 'slick'][i % 3]!, hairCol: '#2c2522' } });
+      const h = makeRegular(i);
       const a = (i / 6) * Math.PI * 2 + Math.PI / 6; h.root.position.set(Math.sin(a) * (R + 0.08), 0, Math.cos(a) * (R + 0.08)); h.root.rotation.y = a; h.pose = 'sit'; h.gesture = 'none';
-      const put = (bone: Bone, o: THREE.Object3D): void => h.attach(bone, o);
-      if (L.chain) { const ch = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.008, 6, 28), gold); ch.rotation.x = Math.PI / 2 - 0.55; ch.scale.set(1, 1.2, 1); ch.position.set(0, 0.19, -0.035); put('chest', ch); }
-      if (L.pendant) { const pd = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.01, 14), gold); pd.rotation.x = Math.PI / 2; pd.position.set(0, 0.12, -0.13); put('chest', pd); }
       this.men.push(h); this.root.add(h.root);
       // His glass of iced tea stands on the table where his right hand lands when he reaches for it
       h.gesture = 'drink'; h.drink = REACH; for (let k = 0; k < 12; k++) h.update(0.5);

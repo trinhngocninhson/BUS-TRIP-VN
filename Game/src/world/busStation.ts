@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import type { QualityProfile } from '../core/quality.ts';
 import type { Waypoint } from '../characters/passengers.ts';
-import { Human, type Gesture } from '../characters/human.ts';
+import { Human } from '../characters/human.ts';
+import { Bystander, type Act } from '../characters/bystander.ts';
+import { CarMeet } from './carMeet.ts';
 import { TeaStall } from './teaStall.ts';
 import { Bus } from '../vehicle/bus.ts';
 import { VEHICLES } from '../../../Shared/vehicles.ts';
@@ -14,16 +16,16 @@ import type { InfoPoint } from './thachLong.ts';
 /** Bus station where every trip starts and ends. A designed game space (not a survey of a real station): a big plaza with a terminal hall,
  *  two rows of bays full of buses, a platform canopy, ticket kiosks and a street gate. Flat ground at y = 0, platforms at y = 0.15. */
 const ROW_A = -19, ROW_B = 19, PLAT_Z: [number, number] = [-31, -26.5], ISLAND: [number, number] = [5.5, 10], BAY = 6.2, HALL_Z = -38;
-const TEA = { x: -57, z: -27.2 };
+const TEA = { x: -57, z: -27.2 }, MEET = { x: -64.5, z: -15 };
 const BAYS = Array.from({ length: 17 }, (_, i) => (i - 8) * BAY);
 export class BusStationWorld {
   readonly id = 'bus_station'; readonly root = new THREE.Group(); readonly infos: InfoPoint[] = []; readonly waypoints: Waypoint[] = [];
   /** Bay of the trip's own bus (front toward the hall) and where the conductor steps out. */
   readonly bay = { x: BAYS[9]!, z: ROW_A, yaw: 0 }; readonly spawn = new THREE.Vector3();
-  private solids: { x0: number; x1: number; z0: number; z1: number }[] = []; private people: Human[] = []; private buses: Bus[] = []; private tea: TeaStall | null = null;
+  private solids: { x0: number; x1: number; z0: number; z1: number }[] = []; private people: Human[] = []; private buses: Bus[] = []; private tea: TeaStall | null = null; private meet: CarMeet | null = null; private life: Bystander[] = [];
   constructor(private q: QualityProfile, private station: { name: string; city: string; color: string }) { this.root.name = 'BusStationWorld'; }
   async load(progress: (n: number, total: number) => void, signal: AbortSignal): Promise<void> {
-    const steps = [() => this.ground(), () => this.hall(), () => this.platforms(), () => this.parkedBuses(), () => this.street(), () => this.greenery(), () => this.crowd(), () => this.teaStall()];
+    const steps = [() => this.ground(), () => this.hall(), () => this.platforms(), () => this.parkedBuses(), () => this.street(), () => this.greenery(), () => this.crowd(), () => (this.saigon ? this.carMeet() : this.teaStall())];
     for (let i = 0; i < steps.length; i++) { if (signal.aborted) throw new Error('Đã huỷ tải'); steps[i]!(); progress(i + 1, steps.length); await new Promise((r) => setTimeout(r, 0)); }
   }
   validate(): string | null { return this.groundAt(this.spawn.x, this.spawn.z, 1) === null ? 'Điểm xuống xe không đi được' : this.buses.length < 8 ? 'Thiếu xe trong bến' : null; }
@@ -113,8 +115,11 @@ export class BusStationWorld {
     for (const s of Object.keys(v) as Species[]) if (v[s].length) plant(s, v[s], this.root);
   }
   private crowd(): void {
-    const r = rng(47), n = this.q.level === 'LOW' ? 8 : 18, g: Gesture[] = ['phone', 'look', 'none', 'talk', 'wave'];
-    for (let i = 0; i < n; i++) { const h = new Human(900 + i * 37); const onIsland = i % 3 === 0, x = (r() - 0.5) * 90, z = onIsland ? ISLAND[0] + 1 + r() * 2.5 : PLAT_Z[0] + 2 + r() * 2; h.root.position.set(x, 0.15, z); h.root.rotation.y = onIsland ? (r() < 0.5 ? 0 : Math.PI) : Math.PI + (r() - 0.5); h.pose = 'stand'; h.gesture = g[Math.floor(r() * g.length)]!; this.root.add(h.root); this.people.push(h); }
+    const r = rng(47), n = this.q.level === 'LOW' ? 8 : 18, acts: Act[] = ['phone', 'watch', 'wave', 'stroll', 'phone', 'watch', 'stroll', 'talk'];
+    for (let i = 0; i < n; i++) { const h = new Human(900 + i * 37); const onIsland = i % 3 === 0, place = (): [number, number] => [(r() - 0.5) * 90, onIsland ? ISLAND[0] + 1 + r() * 2.5 : PLAT_Z[0] + 2 + r() * 2]; let [x, z] = place();
+      for (let k = 0; k < 20 && (this.groundAt(x, z, 0.15) !== 0.15 || this.people.some((o) => Math.hypot(o.root.position.x - x, o.root.position.z - z) < 1.3)); k++) [x, z] = place(); // room around everybody
+      h.root.position.set(x, 0.15, z); h.root.rotation.y = onIsland ? (r() < 0.5 ? 0 : Math.PI) : Math.PI + (r() - 0.5); this.root.add(h.root); this.people.push(h);
+      const free = (px: number, pz: number): boolean => this.groundAt(px, pz, 0.15) === 0.15 && this.people.every((o) => o === h || Math.hypot(o.root.position.x - px, o.root.position.z - pz) > 0.75); this.life.push(new Bystander(h, r, { acts, free })); }
     // Luggage near some of them
     const lb = new Builder(); for (let i = 0; i < this.people.length; i += 2) { const p = this.people[i]!.root.position; lb.box(0.42, 0.6, 0.26, p.x + 0.45, 0.45, p.z + 0.1, ['#2c3e50', '#8e2c2c', '#3d6b4a', '#8a6d3b'][i % 4]!).box(0.04, 0.3, 0.04, p.x + 0.45, 0.9, p.z + 0.1, '#222'); }
     this.root.add(mesh(lb.geometry(), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 })));
@@ -122,8 +127,14 @@ export class BusStationWorld {
   /** Tea stall at the west end of the platform: a low table, six regulars on plastic stools taking turns to talk. */
   private teaStall(): void { const t = new TeaStall(); t.root.position.set(TEA.x, 0, TEA.z); this.root.add(t.root); this.tea = t; this.block(TEA.x, TEA.z, 2.4, 2.4); this.block(TEA.x - 2.6, TEA.z - 0.4, 1.2, 0.7);
     this.infos.push({ id: 'tea', pos: new THREE.Vector3(TEA.x + 2.6, 0, TEA.z + 1.6), label: 'Quán trà đá', text: 'Quán trà đá đầu bến: trà đá 3 nghìn một cốc, hướng dương, thuốc lào. Mấy anh ngồi đây từ sáng, chuyện gì cũng biết.' }); }
-  get teaPos(): THREE.Vector3 { return new THREE.Vector3(TEA.x, 0, TEA.z); }
-  update(dt: number, cam?: THREE.Vector3): void { this.tea?.update(dt, cam ? cam.distanceTo(this.teaPos) : 99); for (const h of this.people) h.update(dt); for (const b of this.buses) b.animate(dt, 0, 0, false, 0, 0); }
+  /** In Ho Chi Minh City the six regulars stand side by side among their cars instead of sitting at the tea table. */
+  private carMeet(): void { const t = new CarMeet(); t.root.position.set(MEET.x, 0, MEET.z); t.root.rotation.y = -Math.PI / 2; this.root.add(t.root); this.meet = t; t.root.updateMatrixWorld(true);
+    for (const f of t.footprints()) this.solids.push(f);
+    this.infos.push({ id: 'meet', pos: new THREE.Vector3(MEET.x + 3.6, 0, MEET.z), label: 'Hội xe đầu bến', text: 'Sáu anh em hẹn nhau ở bến: năm chiếc ô tô và một chiếc mô tô thể thao, đứng nói chuyện từ sáng.' }); }
+  get saigon(): boolean { return this.station.city === 'TP. Hồ Chí Minh'; }
+  /** Where the six regulars are: the tea stall, or the car meet in Ho Chi Minh City. */
+  get teaPos(): THREE.Vector3 { return this.saigon ? new THREE.Vector3(MEET.x, 0, MEET.z) : new THREE.Vector3(TEA.x, 0, TEA.z); }
+  update(dt: number, cam?: THREE.Vector3): void { const d = cam ? cam.distanceTo(this.teaPos) : 99; this.tea?.update(dt, d); this.meet?.update(dt, d); for (const b of this.life) b.update(dt); for (const h of this.people) h.update(dt); for (const b of this.buses) b.animate(dt, 0, 0, false, 0, 0); }
   indoor(_p: THREE.Vector3): number { return 0; }
   groundAt(x: number, z: number, _y: number): number | null {
     if (Math.abs(x) > 81 || z > 61.5 || z < HALL_Z + 8) return null;
@@ -132,5 +143,5 @@ export class BusStationWorld {
     if (z > ISLAND[0] && z < ISLAND[1] && Math.abs(x) < BAY * BAYS.length / 2) return 0.15;
     return 0;
   }
-  dispose(): void { this.tea?.dispose(); this.tea = null; for (const h of this.people) h.dispose(); this.people = []; this.buses = []; disposeTree(this.root); }
+  dispose(): void { this.tea?.dispose(); this.tea = null; this.meet?.dispose(); this.meet = null; this.life = []; for (const h of this.people) h.dispose(); this.people = []; this.buses = []; disposeTree(this.root); }
 }
