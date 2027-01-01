@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Nav } from '../src/world/nav.ts';
+import { handField } from '../src/world/sculpt.ts';
 import { landAt, SITES, walkAt, type Plan } from '../src/world/siteLayout.ts';
 describe('walking routes', () => {
   // Stairs between two levels with a wall beside them, like the temple stairs: the straight line leads over thin air.
@@ -14,6 +15,10 @@ describe('walking routes', () => {
     q.forEach((a, i) => { expect(g(a.x, a.z)).not.toBeNull(); q.forEach((b, j) => { if (j > i) expect(Math.hypot(a.x - b.x, a.z - b.z)).toBeGreaterThan(0.6); }); });
   });
   it('reports no way instead of walking through a wall', () => { const n = new Nav((x) => (Math.abs(x) < 1 ? null : 0), { x0: -9, x1: 9, z0: -9, z1: 9 }); expect(n.next(n.field(6, 0), -6, 0)).toBeNull(); });
+});
+describe('stone hands of Bà Nà', () => {
+  it('hold the bridge without reaching into the way of walkers', () => { for (let x = -2.9; x <= 2.9; x += 0.2) for (let z = -7; z <= 7; z += 0.25) for (let y = -0.3; y <= 9; y += 0.3) expect(handField(x, y, z), `${x},${y},${z}`).toBeGreaterThan(0); });
+  it('rise above the railing on both sides', () => { expect(handField(5.5, 5, -1.5)).toBeLessThan(0); expect(handField(-5.3, 3.5, -3)).toBeLessThan(0); });
 });
 describe.each(Object.values(SITES))('site $id', (s: Plan) => {
   const nav = new Nav((x, z) => walkAt(s, x, z), s.area), home = nav.field(2, 60);

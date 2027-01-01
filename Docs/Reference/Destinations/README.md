@@ -8,4 +8,4 @@ Cảnh trong game là phỏng dựng: bố cục thu gọn, không đo đạc, k
 - Bản Giốc: https://en.wikivoyage.org/wiki/Ban_Gioc_Waterfall , https://localvietnam.com/cao-bang/ban-gioc/ban-gioc-waterfall/
 - Sa Vĩ: https://vinpearl.com/vi/mui-sa-vi-dia-dau-dong-bac-viet-nam , https://vinwonders.com/vi/wonderpedia/news/chinh-phuc-mui-sa-vi-mong-cai-quang-ninh/
 
-Tác phẩm đương đại không sao chép: bệ đỡ cầu ở Bà Nà (hoa sen đá) và biểu tượng ở Sa Vĩ (ngôi sao la bàn trên ba cánh sóng) là thiết kế riêng của game. Không dùng logo thương hiệu.
+Tác phẩm đương đại không sao chép: biểu tượng ở Sa Vĩ (ngôi sao la bàn trên ba cánh sóng) là thiết kế riêng của game. Từ 1.2.2, Bà Nà có bàn tay đá nâng cầu, lâu đài và phố đá, phỏng dựng theo ảnh người dùng cung cấp; hình khối do game tự nặn, không quét hay sao mẫu. Không dùng logo thương hiệu.

@@ -1,5 +1,11 @@
 # Thay đổi
 
+## 1.2.2 – 01/01/2027
+- **Bà Nà Hills làm lại**:
+  - Cầu vàng có hai bàn tay đá khổng lồ nâng cầu, ngón tay vươn cao hơn lan can, đá loang rêu. Trụ cầu thép xanh, tay đỡ mạ vàng.
+  - Đi hết cầu là tới sân **lâu đài**: tháp tròn mái nhọn, tường răng cưa, bậc thang lên cổng vòm đi được tới tận cửa.
+  - Hai bên sân là dãy phố đá cổ: toà tháp mái vòm, quán cà phê ô che, dây đèn sáng về đêm.
+
 ## 1.2.1 – 01/01/2027
 - **Sửa lỗi nút G (tập hợp)**: khách không còn đi thẳng xuyên vật thể hay bay trên không. Khách đi theo lối đi thật, xuống cầu thang từng bậc, vòng qua lan can và tượng. Ai ở xa thì chạy, tới gần thì đi bộ; người cao tuổi chỉ rảo bước.
   - Chỗ xếp hàng luôn nằm trên nền đi được, kể cả khi lơ xe đứng giữa cầu thang hoặc trên cầu hẹp.
