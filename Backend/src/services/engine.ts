@@ -5,17 +5,18 @@ import type {
 } from '../../../Shared/contracts/index.ts';
 import { normalizeText } from '../../../Shared/text.ts';
 import { AGE_NAME, GENDER_NAME, parsePersona, resolvePersona, type AgeGroup, type Gender, type Persona } from '../../../Shared/persona.ts';
-import { DESTINATIONS, ROUTE } from '../../../Shared/route.ts';
+import { destinationById, DESTINATIONS, ROUTE } from '../../../Shared/route.ts';
 import { TIERS, VEHICLES, vehicleById } from '../../../Shared/vehicles.ts';
 import type { Db } from '../database/db.ts';
 import { ACHIEVEMENTS, DEFAULT_SETTINGS, EVENT_TEMPLATES, MISSIONS, QUIZ, type MissionTrigger } from './content.ts';
 
-interface TripRow { id: number; name: string; route_id: string; vehicle_id: string; vip_seats: number; status: TripStatus; paused: number; boarding_open: number; emergency: number; visit_ends_at: number | null; visit_left: number | null; stop_index: number; checkpoint: string | null }
+interface TripRow { id: number; name: string; route_id: string; vehicle_id: string; vip_seats: number; status: TripStatus; paused: number; boarding_open: number; emergency: number; visit_ends_at: number | null; visit_left: number | null; stop_index: number; destination_id: string; checkpoint: string | null }
 interface UserRow { id: number; display_name: string; reliability: string; source_uid: string }
 export type JoinResult = 'SEATED' | 'ALREADY' | 'NEED_GIFT' | 'WAITLIST' | 'CLOSED';
 const JOIN_TEXT: Record<JoinResult, string> = {
   SEATED: 'đã có ghế', ALREADY: 'đã ở trên xe', NEED_GIFT: 'chưa đủ điều kiện quà tặng cho ghế cao cấp', WAITLIST: 'vào danh sách chờ (hết ghế)', CLOSED: 'chưa thể lên xe lúc này',
 };
+const tripName = (destinationId: string): string => `Chuyến đi ${destinationById(destinationId).name}`;
 const isPremium = (t: TierId): boolean => t === 'premium' || t === 'vip';
 
 /** Single source of truth for trip, seats, gifts, votes, missions, events and passports. */
@@ -58,6 +59,8 @@ export class Engine {
   updateSettings(patch: Partial<Settings>): void {
     this.settings = { ...this.settings, ...patch };
     this.db.run("INSERT INTO app_settings VALUES('settings',?) ON CONFLICT(key) DO UPDATE SET value=excluded.value", JSON.stringify(this.settings));
+    // A new destination applies to the trip still waiting at the station; a trip under way keeps its own.
+    if (patch.destinationId) this.db.run("UPDATE trips SET destination_id=?, name=? WHERE id=? AND status='boarding'", patch.destinationId, tripName(patch.destinationId), this.tripRow()?.id ?? 0);
     this.onChange();
   }
   /** Re-read everything after a database restore. */
@@ -68,9 +71,9 @@ export class Engine {
   // ---------- trip ----------
   private tripRow(): TripRow | undefined { return this.db.get<TripRow>("SELECT * FROM trips WHERE status<>'finished' ORDER BY id DESC LIMIT 1") ?? this.db.get<TripRow>('SELECT * FROM trips ORDER BY id DESC LIMIT 1'); }
   trip(): TripView {
-    const t = this.tripRow()!;
+    const t = this.tripRow()!, d = destinationById(t.destination_id);
     return { id: t.id, name: t.name, routeId: t.route_id, vehicleId: t.vehicle_id, tier: vehicleById(t.vehicle_id).tier, vipSeats: t.vip_seats, status: t.status, paused: !!t.paused, boardingOpen: !!t.boarding_open,
-      emergency: !!t.emergency, visitEndsAt: t.visit_ends_at, stopIndex: t.stop_index, destination: ROUTE.stops[0]!.name, checkpoint: t.checkpoint ? (JSON.parse(t.checkpoint) as TripCheckpoint) : null };
+      emergency: !!t.emergency, visitEndsAt: t.visit_ends_at, stopIndex: t.stop_index, destinationId: d.id, destination: `${d.name} – ${d.place}`, checkpoint: t.checkpoint ? (JSON.parse(t.checkpoint) as TripCheckpoint) : null };
   }
   /** A new, empty trip. Nobody carries over: viewers from the last trip board again with LÊN XE (or a gift for a gift-only bus).
    *  `force` ends a trip still under way (the admin's "Về bến"). */
@@ -80,7 +83,7 @@ export class Engine {
     if (!o.force && cur && cur.status !== 'finished' && cur.status !== 'boarding') throw new Error('Chuyến hiện tại chưa kết thúc. Dùng "Về bến" để huỷ chuyến này và trở về bến xe.');
     const id = this.db.tx(() => {
       if (cur) { this.db.run("UPDATE trips SET status='finished', finished_at=COALESCE(finished_at,?) WHERE id=?", this.now(), cur.id); }
-      const r = this.db.run("INSERT INTO trips(name,route_id,vehicle_id,vip_seats,status,created_at) VALUES(?,?,?,?,'boarding',?)", ROUTE.name, ROUTE.id, v.id, Math.min(Math.max(0, vipSeats), v.seats.length), this.now());
+      const r = this.db.run("INSERT INTO trips(name,route_id,destination_id,vehicle_id,vip_seats,status,created_at) VALUES(?,?,?,?,?,'boarding',?)", tripName(this.settings.destinationId), ROUTE.id, destinationById(this.settings.destinationId).id, v.id, Math.min(Math.max(0, vipSeats), v.seats.length), this.now());
       for (const m of MISSIONS) this.db.run('INSERT INTO mission_progress(trip_id,mission_id) VALUES(?,?)', r.id, m.id);
       return r.id;
     });
@@ -324,10 +327,10 @@ export class Engine {
     const t = this.trip();
     if (t.status !== 'exploring' && t.status !== 'gathering') return 'chưa tới điểm tham quan';
     if (!this.passengers().some((p) => p.userId === userId)) return 'cần lên xe trước khi check-in';
-    const r = this.db.run('INSERT OR IGNORE INTO passenger_checkins VALUES(?,?,?,?)', userId, t.id, 'thach_long', this.now());
+    const r = this.db.run('INSERT OR IGNORE INTO passenger_checkins VALUES(?,?,?,?)', userId, t.id, t.destinationId, this.now());
     if (!r.changes) return 'đã check-in rồi';
     this.db.run('UPDATE passenger_profiles SET xp=xp+20 WHERE user_id=?', userId);
-    this.award(userId, 'thach_long');
+    this.award(userId, t.destinationId);
     this.progress('checkin', `u${userId}`);
     return 'check-in thành công!';
   }
@@ -402,8 +405,9 @@ export class Engine {
     const v = this.vote(), o = v?.options.find((x) => x.code === code);
     if (!v || v.status !== 'closed' || !o) throw new Error('Cần đóng bình chọn trước khi xác nhận');
     if (!o.available) throw new Error(`"${o.name}" chưa được dựng trong phiên bản này nên không thể áp dụng`);
-    this.db.run("UPDATE vote_sessions SET status='confirmed' WHERE id=?", v.id);
-    this.toast(`Điểm đến được chọn: ${o.name}`, 'good'); this.onChange();
+    const dest = this.db.get<{ destination_id: string }>('SELECT destination_id FROM vote_options WHERE vote_id=? AND code=?', v.id, code)!.destination_id;
+    this.db.run("UPDATE vote_sessions SET status='confirmed' WHERE id=?", v.id); this.updateSettings({ destinationId: dest });
+    this.toast(`Điểm đến được chọn: ${o.name}${this.trip().destinationId === dest ? '' : ' (áp dụng từ chuyến sau)'}`, 'good'); this.onChange();
   }
 
   // ---------- missions ----------
@@ -459,7 +463,7 @@ export class Engine {
     if (why) throw new Error(why);
     const tpl = EVENT_TEMPLATES.find((x) => x.id === id)!;
     const data: Record<string, unknown> = {};
-    if (id === 'quiz') { const q = QUIZ[randomInt(QUIZ.length)]!; data.text = `${q.q} Trả lời bằng bình luận!`; data.answers = q.a; }
+    if (id === 'quiz') { const here = this.trip().destinationId, qs = QUIZ.filter((x) => x.at === here), q = qs[randomInt(qs.length)]!; data.text = `${q.q} Trả lời bằng bình luận!`; data.answers = q.a; }
     if (id === 'guide') { const ps = this.passengers(), p = ps[randomInt(ps.length)]!; data.text = `${p.name} được mời làm hướng dẫn viên của đoàn.`; data.userId = p.userId; }
     if (id === 'lost_item') { const seats = vehicleById(this.trip().vehicleId).seats.filter((s) => s.deck === 0); data.seatId = seats[randomInt(seats.length)]!.id; }
     this.db.run("INSERT INTO events(trip_id,template,data,status,starts_at,ends_at) VALUES(?,?,?,'active',?,?)", this.trip().id, id, JSON.stringify(data), this.now(), this.now() + tpl.seconds * 1000);

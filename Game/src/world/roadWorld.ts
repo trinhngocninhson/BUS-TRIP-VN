@@ -94,7 +94,7 @@ function signTexture(lines: string[], bg: string, fg: string): THREE.Texture {
   return canvasTex(512, 256, (g) => { g.fillStyle = bg; g.fillRect(0, 0, 512, 256); g.strokeStyle = fg; g.lineWidth = 8; g.strokeRect(14, 14, 484, 228); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; lines.forEach((l, i) => { g.font = `bold ${i ? 40 : 54}px "Segoe UI", Arial, sans-serif`; g.fillText(l, 256, 128 + (i - (lines.length - 1) / 2) * 68, 460); }); });
 }
 /** Text on road signs that depends on settings; set before the road world is (re)built. */
-export const roadText = { station: 'Bến xe Thái Nguyên' };
+export const roadText = { station: 'Bến xe Thái Nguyên', dest: 'Chùa Thạch Long' };
 export function sign(lines: string[], w = 3, h = 1.5, bg = '#0b4fa3', fg = '#fff', legs = 2.2): THREE.Group {
   const g = new THREE.Group(), p = mesh(new THREE.BoxGeometry(w, h, 0.05), new THREE.MeshStandardMaterial({ color: '#c9cdd0', roughness: 0.5, metalness: 0.4 })), f = mesh(new THREE.PlaneGeometry(w - 0.02, h - 0.02), new THREE.MeshStandardMaterial({ map: signTexture(lines, bg, fg), roughness: 0.45 }), false);
   f.position.z = 0.03; p.position.y = f.position.y = legs + h / 2; g.add(p, f);
@@ -151,7 +151,7 @@ export class RoadWorld implements World {
     if (rails.length) root.add(instanced(a.rail, a.metal, rails)); if (posts.length) root.add(instanced(a.post, a.vc, posts)); if (poles.length) root.add(instanced(a.pole, a.vc, poles));
     if (wires.length) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(wires, 3)); root.add(new THREE.LineSegments(g, a.wire)); }
     if (cw % 5 === 2) { const s = s0 + 20, km = mesh(new Builder().box(0.42, 0.62, 0.22, 0, 0.3, 0, '#efece4').cyl(0.21, 0.21, 0.22, 0, 0.61, 0, '#b3261e', 18, Math.PI / 2).geometry(), a.vc); km.applyMatrix4(M(s, HALF + 1.5)); root.add(km); const t = mesh(new THREE.PlaneGeometry(0.4, 0.4), new THREE.MeshStandardMaterial({ map: canvasTex(128, 128, (g) => { g.fillStyle = '#efece4'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#151515'; g.textAlign = 'center'; g.font = 'bold 40px Arial'; g.fillText('QL3', 64, 50); g.font = 'bold 26px Arial'; g.fillText('GAME', 64, 96); }) }), false); t.applyMatrix4(M(s, HALF + 1.5, 0, 1, 0.28)); t.translateZ(0.115); root.add(t); }
-    for (const [s, lines] of [[STOP.s - 330, ['CHÙA THẠCH LONG', '300 m']], [STOP.s - 40, ['CHÙA THẠCH LONG', 'Điểm dừng xe (game)']], [ROUTE.startS + 26, [roadText.station.toUpperCase(), 'Xuất phát · Về bến']], [ROUTE.endS - 330, [roadText.station.toUpperCase(), '300 m']]] as [number, string[]][]) if (wrap(s) >= wrap(s0) && wrap(s) < wrap(s0) + CHUNK) { const at2 = s0 + wrap(s) - wrap(s0), g = sign(lines); g.applyMatrix4(M(at2, HALF + 1.9 + layby(at2) * 5)); root.add(g); }
+    for (const [s, lines] of [[STOP.s - 330, [roadText.dest.toUpperCase(), '300 m']], [STOP.s - 40, [roadText.dest.toUpperCase(), 'Điểm dừng xe (game)']], [ROUTE.startS + 26, [roadText.station.toUpperCase(), 'Xuất phát · Về bến']], [ROUTE.endS - 330, [roadText.station.toUpperCase(), '300 m']]] as [number, string[]][]) if (wrap(s) >= wrap(s0) && wrap(s) < wrap(s0) + CHUNK) { const at2 = s0 + wrap(s) - wrap(s0), g = sign(lines); g.applyMatrix4(M(at2, HALF + 1.9 + layby(at2) * 5)); root.add(g); }
     yield;
     // Houses
     const hs = new Map<number, THREE.Matrix4[]>(), taken: [number, number][] = [];

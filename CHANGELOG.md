@@ -1,5 +1,12 @@
 # Thay đổi
 
+## 1.2.1 – 01/01/2027
+- **Sửa lỗi nút G (tập hợp)**: khách không còn đi thẳng xuyên vật thể hay bay trên không. Khách đi theo lối đi thật, xuống cầu thang từng bậc, vòng qua lan can và tượng. Ai ở xa thì chạy, tới gần thì đi bộ; người cao tuổi chỉ rảo bước.
+  - Chỗ xếp hàng luôn nằm trên nền đi được, kể cả khi lơ xe đứng giữa cầu thang hoặc trên cầu hẹp.
+  - Lúc khách tự tham quan và lúc ra xe cũng đi theo lối thật như vậy.
+- **Năm khu du lịch mới**: Khu du lịch Tràng An (Ninh Bình), Bà Nà Hills (Đà Nẵng), Phố cổ Hội An, Thác Bản Giốc (Cao Bằng), Mũi Sa Vĩ (Móng Cái). Cảnh phỏng dựng theo đặc trưng từng nơi, bố cục thu gọn, không phải bản đo đạc.
+- **Chọn điểm đến** trong Bảng điều khiển → Tuyến đường, thời tiết. Kết quả bình chọn được xác nhận cũng đổi điểm đến. Biển đường, bản đồ, thông báo, ảnh, dấu check-in và câu đố đi theo điểm đến.
+
 ## 1.2.0 – 01/01/2027
 - **Người ở bến xe cử động**: lấy điện thoại từ túi ra xem (bàn tay ngửa, máy nằm trong lòng bàn tay) rồi cất lại, ngó nghiêng xe cộ, vẫy tay, nói chuyện, đi một quãng ngắn rồi quay về chỗ cũ. Lúc đứng nghỉ vẫn đổi chân nhẹ nhàng.
 - **Bến xe Miền Đông (TP. Hồ Chí Minh)**: sáu anh em đứng cạnh nhau, xung quanh là 5 ô tô và 1 mô tô thể thao, mỗi người nói chuyện riêng. Các bến ở Hà Nội và Thái Nguyên vẫn là bàn trà đá.

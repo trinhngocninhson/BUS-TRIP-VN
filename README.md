@@ -22,6 +22,8 @@ Phần mềm tự kiểm tra bản mới trên GitHub mỗi khi mở. Khi có b�
 
 ## Bến xe và tốc độ chuyến đi
 
+Bảng điều khiển → **Tuyến đường, thời tiết** → **Điểm đến**: Chùa Thạch Long, Tràng An, Bà Nà Hills, Phố cổ Hội An, Thác Bản Giốc, Mũi Sa Vĩ. Xe còn ở bến thì đổi ngay chuyến này, xe đã chạy thì áp dụng từ chuyến sau.
+
 Bảng điều khiển → **Tuyến đường, thời tiết** → **Bến xe xuất phát và kết thúc** (6 bến) và **Tốc độ chuyến đi** (1x, 1,5x, 2x, 3x, 5x). Đường là một vòng khép kín 4,2 km: xe đi từ bến tới Chùa Thạch Long, đi tiếp hết vòng rồi về lại đúng bến xuất phát. Tới bến, khách tự xuống xe và vẫy tay chào. Khi bạn (lơ xe) bước xuống, game chuyển sang không gian bến xe; đứng ở cửa xe bấm **E** để bắt đầu chuyến mới.
 
 ## Tập dượt trước khi LIVE (Chế độ thử)
@@ -29,7 +31,7 @@ Bảng điều khiển → **Tuyến đường, thời tiết** → **Bến xe x
 Bảng điều khiển → **Chế độ thử** → **Vào chế độ thử**. Chế độ này dùng bộ dữ liệu riêng, game hiện nhãn **CHẾ ĐỘ THỬ** ở đáy màn hình.
 
 1. **Giả lập người xem**: chọn số người và số bình luận mỗi phút, bấm **Bắt đầu giả lập**. Người xem ảo (tên có “(thử)”) lên xe, chat, check-in, chụp ảnh, bình chọn, tặng quà.
-2. **Kiểm tra trước khi LIVE**: game tự chạy một chuyến tới Chùa Thạch Long rồi quay lại, báo **ĐẠT** hoặc bước nào lỗi.
+2. **Kiểm tra trước khi LIVE**: game tự chạy một chuyến tới điểm đến đang chọn rồi quay lại, báo **ĐẠT** hoặc bước nào lỗi.
 3. **Xoá dữ liệu thử** khi muốn tập lại từ đầu.
 4. Xong thì bấm **Chuyển sang LIVE** (thanh trên cùng). Dữ liệu thử không lẫn vào dữ liệu LIVE. Phần mềm nhớ chế độ đang dùng khi mở lại.
 

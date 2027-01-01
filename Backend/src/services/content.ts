@@ -4,7 +4,7 @@ export const DEFAULT_SETTINGS: Settings = {
   maxPassengers: 40, visitSeconds: 420, gatherSeconds: 30, fadeSeconds: 1.2, bubbleSeconds: 6, maxBubbles: 8, maxCommentLength: 120,
   blockedWords: ['địt', 'lồn', 'cặc', 'đụ má', 'đm', 'vcl', 'fuck'],
   keywords: { join: ['LÊN XE'], joinVip: ['LÊN XE VIP', 'XE CAO CẤP', 'VIP'], leave: ['XUỐNG XE'], checkin: ['CHECKIN', 'CHECK IN'], photo: ['CHỤP ẢNH'], vote: ['BÌNH CHỌN'], invite: ['RỦ BẠN'], mission: ['NHIỆM VỤ'] },
-  weather: 'clear', timeOfDay: 8.5, wind: 0.5, trafficDensity: 0.6, laneMode: 'two_way', quality: 'AUTO', fpsLimit: 60, volume: 0.7, maxSpeedKmh: 55, stationId: 'thai_nguyen', tripSpeed: 1,
+  weather: 'clear', timeOfDay: 8.5, wind: 0.5, trafficDensity: 0.6, laneMode: 'two_way', quality: 'AUTO', fpsLimit: 60, volume: 0.7, maxSpeedKmh: 55, stationId: 'thai_nguyen', destinationId: 'thach_long', tripSpeed: 1,
   hudProfile: 'FULL', hud: { trip: true, vehicle: true, location: true, minimap: true, passengers: true, chat: true, missions: true, events: true, vote: true, gifts: true, leaderboard: false },
   showLoadingText: true, avatarFaces: true, liveUrl: '', connectorRiskAccepted: false,
   selectors: { row: '[data-e2e="chat-message"]', name: '[data-e2e="message-owner-name"]', text: '[data-e2e="chat-message-text"], .break-words' },
@@ -42,17 +42,37 @@ export const EVENT_TEMPLATES: EventTemplate[] = [
   { id: 'quick_photo', title: 'Chụp ảnh nhanh', text: 'Bình luận CHỤP ẢNH để có tên trong ảnh chung!', seconds: 30, status: ['driving', 'exploring'], cooldown: 120 },
   { id: 'guide', title: 'Hướng dẫn viên', text: '', seconds: 60, status: ['exploring'], cooldown: 200 },
 ];
-// Only facts that several independent sources agree on (see Docs/Reference/ThachLong).
-export const QUIZ: { q: string; a: string[] }[] = [
-  { q: 'Chùa Thạch Long nằm gần quốc lộ số mấy?', a: ['3', 'QUOC LO 3', 'QL3'] },
-  { q: '"Thạch Long" nghĩa là gì?', a: ['RONG DA'] },
-  { q: 'Chùa Thạch Long nằm bên trong loại địa hình nào?', a: ['HANG', 'HANG DA', 'DONG'] },
-  { q: 'Ngày hội chùa Thạch Long là mùng mấy tháng Giêng?', a: ['7', 'MUNG 7'] },
-  { q: 'Chùa Thạch Long thuộc xã nào (tên mới)?', a: ['TAN KY', 'XA TAN KY'] },
+// Only facts that several independent sources agree on (see Docs/Reference). Asked on trips to `at`.
+export const QUIZ: { at: string; q: string; a: string[] }[] = [
+  { at: 'thach_long', q: 'Chùa Thạch Long nằm gần quốc lộ số mấy?', a: ['3', 'QUOC LO 3', 'QL3'] },
+  { at: 'thach_long', q: '"Thạch Long" nghĩa là gì?', a: ['RONG DA'] },
+  { at: 'thach_long', q: 'Chùa Thạch Long nằm bên trong loại địa hình nào?', a: ['HANG', 'HANG DA', 'DONG'] },
+  { at: 'thach_long', q: 'Ngày hội chùa Thạch Long là mùng mấy tháng Giêng?', a: ['7', 'MUNG 7'] },
+  { at: 'thach_long', q: 'Chùa Thạch Long thuộc xã nào (tên mới)?', a: ['TAN KY', 'XA TAN KY'] },
+  { at: 'trang_an', q: 'Khu du lịch Tràng An thuộc tỉnh nào?', a: ['NINH BINH', 'TINH NINH BINH'] },
+  { at: 'trang_an', q: 'Quần thể danh thắng Tràng An được UNESCO ghi danh năm nào?', a: ['2014', 'NAM 2014'] },
+  { at: 'trang_an', q: 'Khách tham quan các hang động Tràng An bằng phương tiện gì?', a: ['THUYEN', 'DO', 'THUYEN CHEO TAY', 'DI THUYEN'] },
+  { at: 'ba_na', q: 'Bà Nà Hills thuộc thành phố nào?', a: ['DA NANG', 'TP DA NANG', 'THANH PHO DA NANG'] },
+  { at: 'ba_na', q: 'Cầu Vàng ở Bà Nà mở cửa năm nào?', a: ['2018', 'NAM 2018'] },
+  { at: 'ba_na', q: 'Khách lên đỉnh Bà Nà bằng phương tiện gì?', a: ['CAP TREO', 'CAP'] },
+  { at: 'hoi_an', q: 'Phố cổ Hội An được UNESCO ghi danh năm nào?', a: ['1999', 'NAM 1999'] },
+  { at: 'hoi_an', q: 'Hai đầu Chùa Cầu có tượng khỉ và tượng con gì?', a: ['CHO', 'CON CHO'] },
+  { at: 'hoi_an', q: 'Dòng sông chảy bên phố cổ Hội An tên là gì?', a: ['HOAI', 'SONG HOAI', 'THU BON', 'SONG THU BON'] },
+  { at: 'ban_gioc', q: 'Thác Bản Giốc thuộc tỉnh nào?', a: ['CAO BANG', 'TINH CAO BANG'] },
+  { at: 'ban_gioc', q: 'Thác Bản Giốc nằm trên dòng sông nào?', a: ['QUAY SON', 'SONG QUAY SON'] },
+  { at: 'ban_gioc', q: 'Thác Bản Giốc đổ qua mấy tầng?', a: ['3', 'BA', '3 TANG', 'BA TANG'] },
+  { at: 'sa_vi', q: 'Mũi Sa Vĩ thuộc thành phố nào của Quảng Ninh?', a: ['MONG CAI', 'TP MONG CAI'] },
+  { at: 'sa_vi', q: 'Bãi biển cạnh mũi Sa Vĩ tên là gì?', a: ['TRA CO', 'BIEN TRA CO', 'BAI BIEN TRA CO'] },
+  { at: 'sa_vi', q: 'Loài cây chắn gió trồng thành hàng ở Sa Vĩ là cây gì?', a: ['PHI LAO', 'DUONG', 'CAY PHI LAO', 'CAY DUONG'] },
 ];
 export const ACHIEVEMENTS = [
   { id: 'first_trip', name: 'Chuyến đầu tiên', description: 'Hoàn thành 1 chuyến đi' },
   { id: 'thach_long', name: 'Dấu chân Thạch Long', description: 'Check-in tại Chùa Thạch Long' },
+  { id: 'trang_an', name: 'Dấu chân Tràng An', description: 'Check-in tại Khu du lịch Tràng An' },
+  { id: 'ba_na', name: 'Dấu chân Bà Nà', description: 'Check-in tại Bà Nà Hills' },
+  { id: 'hoi_an', name: 'Dấu chân Hội An', description: 'Check-in tại Phố cổ Hội An' },
+  { id: 'ban_gioc', name: 'Dấu chân Bản Giốc', description: 'Check-in tại Thác Bản Giốc' },
+  { id: 'sa_vi', name: 'Dấu chân Sa Vĩ', description: 'Check-in tại Mũi Sa Vĩ' },
   { id: 'connector', name: 'Người kết nối', description: 'Rủ thành công 1 người bạn' },
   { id: 'scholar', name: 'Nhà thông thái', description: 'Trả lời đúng một câu đố' },
 ];

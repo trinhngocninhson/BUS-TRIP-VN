@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { z } from 'zod';
 import type { AppMode, LiveEvent, Settings, SimOptions } from '../../../Shared/contracts/index.ts';
 import type { Engine } from '../services/engine.ts';
-import { BUS_STATIONS } from '../../../Shared/route.ts';
+import { OPEN_DESTINATIONS, BUS_STATIONS } from '../../../Shared/route.ts';
 import type { AvatarCache } from '../services/avatars.ts';
 
 export interface Ports { connect(): Promise<void>; disconnect(): Promise<void>; update(action: 'check' | 'download' | 'install'): Promise<unknown>; openFolder(kind: 'photos' | 'backups' | 'data'): Promise<void>; devMode: boolean }
@@ -19,7 +19,7 @@ const settingsPatch = z.object({
   bubbleSeconds: z.number().min(2).max(20), maxBubbles: z.number().int().min(0).max(20), maxCommentLength: z.number().int().min(20).max(300), blockedWords: z.array(z.string().max(40)).max(300),
   keywords: z.object({ join: list, joinVip: list, leave: list, checkin: list, photo: list, vote: list, invite: list, mission: list }),
   weather: z.enum(['clear', 'cloudy', 'rain', 'fog']), timeOfDay: z.number().min(0).max(24), wind: z.number().min(0).max(1), trafficDensity: z.number().min(0).max(1), laneMode: z.enum(['two_way', 'one_way']),
-  quality: z.enum(['AUTO', 'LOW', 'MEDIUM', 'HIGH', 'ULTRA']), fpsLimit: z.union([z.literal(30), z.literal(60)]), volume: z.number().min(0).max(1), maxSpeedKmh: z.number().min(20).max(80), stationId: z.enum(BUS_STATIONS.map((s) => s.id) as [string, ...string[]]), tripSpeed: z.union([z.literal(1), z.literal(1.5), z.literal(2), z.literal(3), z.literal(5)]),
+  quality: z.enum(['AUTO', 'LOW', 'MEDIUM', 'HIGH', 'ULTRA']), fpsLimit: z.union([z.literal(30), z.literal(60)]), volume: z.number().min(0).max(1), maxSpeedKmh: z.number().min(20).max(80), stationId: z.enum(BUS_STATIONS.map((s) => s.id) as [string, ...string[]]), destinationId: z.enum(OPEN_DESTINATIONS.map((d) => d.id) as [string, ...string[]]), tripSpeed: z.union([z.literal(1), z.literal(1.5), z.literal(2), z.literal(3), z.literal(5)]),
   hudProfile: z.enum(['CLEAN', 'FULL', 'PHOTO', 'STOP', 'VOTING']), hud: z.record(z.string(), z.boolean()), showLoadingText: z.boolean(), avatarFaces: z.boolean(), liveUrl: z.string().max(200), connectorRiskAccepted: z.boolean(),
   selectors: z.object({ row: z.string().min(1).max(200), name: z.string().min(1).max(200), text: z.string().min(1).max(200) }),
   referral: z.object({ enabled: z.boolean(), xp: z.number().int().min(0).max(1000), maxUses: z.number().int().min(1).max(1000), hours: z.number().min(1).max(720) }),

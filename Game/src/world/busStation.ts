@@ -59,7 +59,7 @@ export class BusStationWorld {
     const ck = mesh(new THREE.CircleGeometry(1.6, 32), new THREE.MeshStandardMaterial({ map: clock, roughness: 0.5 }), false); ck.position.set(30, H + 3.4, HALL_Z + D / 2 - 0.25); this.root.add(ck);
     const board = canvasTex(1024, 512, (g) => { g.fillStyle = '#10161d'; g.fillRect(0, 0, 1024, 512); g.fillStyle = '#ffb92e'; g.font = 'bold 44px monospace'; g.fillText('GIỜ   TUYẾN                 BẾN', 30, 60); const rows = [['06:30', 'Chùa Thạch Long', '09'], ['07:15', 'Hà Nội', '03'], ['08:00', 'Tràng An', '05'], ['08:40', 'Hạ Long', '11'], ['09:20', 'Sa Pa', '14'], ['10:05', 'Hà Giang', '02']]; g.font = '40px monospace'; rows.forEach((r, i) => { g.fillStyle = i ? '#d8e2ea' : '#7cf08a'; g.fillText(`${r[0]}  ${r[1]!.padEnd(20)} ${r[2]}`, 30, 130 + i * 62); }); });
     const bd = mesh(new THREE.PlaneGeometry(6, 3), new THREE.MeshStandardMaterial({ map: board, emissive: '#ffffff', emissiveMap: board, emissiveIntensity: 0.6 }), false); bd.position.set(-14, 3.1, PLAT_Z[0] - 0.4 + 0.1); this.root.add(bd);
-    this.infos.push({ id: 'timetable', pos: new THREE.Vector3(-14, 0.15, PLAT_Z[0] + 1.5), label: 'Bảng giờ xe chạy', text: `${name} (${city}). Chuyến tham quan Chùa Thạch Long đã về bến. Các tuyến khác trên bảng là tuyến game dự kiến, chưa mở.` });
+    this.infos.push({ id: 'timetable', pos: new THREE.Vector3(-14, 0.15, PLAT_Z[0] + 1.5), label: 'Bảng giờ xe chạy', text: `${name} (${city}). Chuyến tham quan đã về bến. Giờ xe trên bảng là giờ minh hoạ trong game.` });
     this.block(0, HALL_Z, W, D + 1);
     for (let x = -W / 2; x <= W / 2; x += 8) this.block(x, PLAT_Z[1] + 0.5, 0.5, 0.5);
     // Kiosks on the platform

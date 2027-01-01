@@ -42,7 +42,7 @@ export interface TripCheckpoint {
 export interface TripView {
   id: number; name: string; routeId: string; vehicleId: string; tier: TierId; vipSeats: number; status: TripStatus;
   paused: boolean; boardingOpen: boolean; emergency: boolean; visitEndsAt: number | null; stopIndex: number;
-  destination: string; checkpoint: TripCheckpoint | null;
+  /** Where this trip goes (OPEN_DESTINATIONS id). */ destinationId: string; destination: string; checkpoint: TripCheckpoint | null;
 }
 export interface MissionView { id: string; type: 'conductor' | 'passenger' | 'community'; title: string; progress: number; target: number; status: 'active' | 'done' }
 export interface GameEventView { id: number; template: string; title: string; text: string; endsAt: number; data: Record<string, unknown> }
@@ -54,7 +54,7 @@ export interface Settings {
   keywords: Record<CommandName, string[]>;
   weather: Weather; timeOfDay: number; wind: number; trafficDensity: number; laneMode: 'two_way' | 'one_way';
   quality: Quality; fpsLimit: 30 | 60; volume: number; maxSpeedKmh: number;
-  /** Departure and return bus station (BUS_STATIONS id). */ stationId: string; /** Trip speed multiplier for driving (1, 1.5, 2, 3, 5). */ tripSpeed: number;
+  /** Departure and return bus station (BUS_STATIONS id). */ stationId: string; /** Visit site of the next trip (OPEN_DESTINATIONS id). */ destinationId: string; /** Trip speed multiplier for driving (1, 1.5, 2, 3, 5). */ tripSpeed: number;
   hudProfile: HudProfile; hud: Record<HudPart, boolean>; showLoadingText: boolean; /** Show the viewer's profile photo as the character's face. */ avatarFaces: boolean;
   liveUrl: string; connectorRiskAccepted: boolean; selectors: { row: string; name: string; text: string };
   referral: { enabled: boolean; xp: number; maxUses: number; hours: number };

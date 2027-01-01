@@ -50,4 +50,7 @@ ALTER TABLE passenger_profiles ADD COLUMN gender TEXT;
 ALTER TABLE passenger_profiles ADD COLUMN age_group TEXT;
 ALTER TABLE passenger_profiles ADD COLUMN persona_source TEXT;
 `,
+`
+ALTER TABLE trips ADD COLUMN destination_id TEXT NOT NULL DEFAULT 'thach_long';
+`,
 ];

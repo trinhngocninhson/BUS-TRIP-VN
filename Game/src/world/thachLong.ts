@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import type { World } from './roadWorld.ts';
+import type { VisitWorld } from './siteWorld.ts';
 import { sign } from './roadWorld.ts';
 import type { QualityProfile } from '../core/quality.ts';
 import type { Waypoint } from '../characters/passengers.ts';
@@ -27,8 +27,8 @@ function relief(x: number, z: number): number {
 }
 /** Cave section: half width, ceiling height above floor and floor offset along depth t (0 mouth … 1 end). */
 function cave(t: number): { w: number; h: number; y: number; cx: number } { return { w: lerp(6.2, 10.5, smooth(0.05, 0.35, t)) * (1 - 0.45 * smooth(0.72, 1, t)), h: lerp(7.2, 11.5, smooth(0.05, 0.4, t)) - 4 * smooth(0.7, 1, t), y: smooth(0.5, 0.62, t) * 2.1, cx: Math.sin(t * 2.6) * 2.4 }; }
-export class ThachLongWorld implements World {
-  readonly id = 'thach_long'; readonly root = new THREE.Group(); readonly spawn = new THREE.Vector3(2, 0, 60);
+export class ThachLongWorld implements VisitWorld {
+  readonly id = 'thach_long'; readonly area = { x0: -18, x1: 40, z0: -160, z1: 67 }; readonly root = new THREE.Group(); readonly spawn = new THREE.Vector3(2, 0, 60);
   readonly infos: InfoPoint[] = []; readonly signSpot = new THREE.Vector3(-5, 0, 50); readonly photoSpot = new THREE.Vector3(0, TERR_Y, -9); readonly caveSpot = new THREE.Vector3(0, TERR_Y, CAVE_Z - 6);
   private wheel = new THREE.Group(); private spinV = 0.12; private candles: THREE.PointLight[] = []; private solids: { x: number; z: number; r: number }[] = [];
   readonly waypoints: Waypoint[] = [{ x: 0, z: 56, next: [1] }, { x: 0, z: 46, next: [0, 2] }, { x: 0, z: 34, next: [1, 3], spot: 'look' }, { x: 0, z: 23, next: [2, 4] }, { x: 0, z: -8, next: [3, 5, 6] }, { x: -7, z: -15, next: [4, 7], spot: 'photo' }, { x: 7, z: -15, next: [4, 8], spot: 'photo' }, { x: -8, z: -29, next: [5, 9], spot: 'photo' }, { x: 8, z: -29, next: [6, 9], spot: 'look' }, { x: 0, z: -35, next: [7, 8, 10] }, { x: pathX(-60), z: -60, next: [9, 11, 15], spot: 'photo' }, { x: pathX(-90), z: -90, next: [10, 12, 15] }, { x: 0, z: -111, next: [11, 13], spot: 'photo' }, { x: 1, z: CAVE_Z - 9, next: [12, 14] }, { x: 2.2, z: CAVE_Z - 18, next: [13], spot: 'pray' }, { x: CONE.x - CONE.r - 3, z: CONE.z, next: [10, 11, 16] }, { x: CONE.x - 7, z: CONE.z, next: [15], spot: 'look' }];

@@ -4,7 +4,7 @@ import type { Engine } from './engine.ts';
 
 const FAMILY = ['Nguyễn', 'Trần', 'Lê', 'Phạm', 'Hoàng', 'Vũ', 'Đặng', 'Bùi', 'Đỗ', 'Ngô'];
 const GIVEN = ['Minh Anh', 'Quốc Bảo', 'Thu Hà', 'Lan Hương', 'Đức Long', 'Ngọc Trinh', 'Tuấn Kiệt', 'Hải Yến', 'Phương Thảo', 'Gia Huy', 'Bảo Ngọc', 'Thanh Tùng', 'Mai Chi', 'Khánh Linh', 'Văn Nam', 'Thùy Dung', 'Hoàng Phúc', 'Diệu Linh', 'Trung Kiên', 'Yến Nhi'];
-const CHAT = ['Đẹp quá!', 'Chào cả nhà', 'Xe chạy êm ghê', 'Bao giờ tới chùa vậy?', 'Mình ở Thái Nguyên nè', 'Cảnh núi đẹp thật', 'Hello bác tài', 'Cho mình ngồi cạnh cửa sổ nha', 'Chùa Thạch Long ở đâu thế?', 'Tuyệt vời'];
+const CHAT = ['Đẹp quá!', 'Chào cả nhà', 'Xe chạy êm ghê', 'Bao giờ tới nơi vậy?', 'Mình ở Thái Nguyên nè', 'Cảnh núi đẹp thật', 'Hello bác tài', 'Cho mình ngồi cạnh cửa sổ nha', 'Chỗ này ở đâu thế?', 'Tuyệt vời'];
 
 /** Test-mode only: fake viewers whose events are labelled SIMULATOR and go through the normal queue. */
 export class Simulator {
