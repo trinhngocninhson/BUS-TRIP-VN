@@ -1,5 +1,15 @@
 # Thay đổi
 
+## 1.2.4 – 03/01/2027
+- **Sửa cửa sổ TikTok bị tải lại nhiều lần rồi ngừng nhận bình luận**:
+  - Khi TikTok tự chuyển hướng lúc đang mở, game tưởng là lỗi nên tải lại trang tới 3 lần rồi ngừng đọc. Nay không còn tải lại.
+  - Game đọc được bình luận cả khi trang LIVE chưa tải xong hẳn (trước đây lệnh đọc có thể treo mãi).
+  - Nhấn **Kết nối** lúc đang đọc tốt không làm tải lại trang nữa.
+- Nếu trang TikTok bị trống, trạng thái báo đúng là đang trống, không còn ghi RECEIVING. Game tự mở lại tối đa 3 lần, cách nhau thưa dần, rồi hướng dẫn cách xử lý.
+- Trang tải lại giữa chừng: bình luận đến trong lúc đó vẫn được nhận, bình luận cũ không bị tính lại.
+- Phiên LIVE còn vắng: bình luận đầu tiên không còn bị bỏ qua.
+- app.log ghi lại các lần trang TikTok tải lại và lỗi tải trang (chỉ ghi đường dẫn, không ghi thông tin đăng nhập).
+
 ## 1.2.3 – 02/01/2027
 - **Sửa lỗi bình luận LÊN XE trên TikTok LIVE không được nhận** khi người xem có huy hiệu cạnh tên (ví dụ "No. 1").
   - Nguyên nhân: game đọc dính cả huy hiệu, thành "No. 1 LÊN XE", nên không hiểu lệnh. Mọi lệnh khác của người đó cũng bị.

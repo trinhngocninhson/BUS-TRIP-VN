@@ -23,6 +23,25 @@ describe('visible UI adapter', () => {
     await a.connect('https://www.tiktok.com/@a/live'); await wait(80); await a.disconnect();
     expect(st).toEqual(['CONNECTING', 'WAITING_FOR_CHAT', 'RECEIVING', 'DISCONNECTED']); expect(es).toHaveLength(1); expect(es[0]!.source).toBe('VISIBLE_UI_AUTOMATION');
   });
+  const row = (text: string, old = false) => ({ name: 'An', text, avatar: null, handle: null, ...(old ? { old } : {}) });
+  const scan = (ready: boolean, ...rows: ReturnType<typeof row>[]): ScanResult => ({ rows, matched: rows.length, broken: 0, verify: false, ready });
+  const go = async (scans: ScanResult[], ms: number, blank = 1e6) => {
+    const p = port(scans); let opens = 0; p.open = async () => { opens++; };
+    const a = new VisibleUiAdapter(p, () => sel, 5, blank), got: string[] = [], st: string[] = []; a.onEvent = (e) => got.push(e.text!); a.onStatus = (s, d) => st.push(`${s} ${d}`);
+    await a.connect('https://www.tiktok.com/@a/live'); await wait(ms); return { a, got, st, opens: () => opens };
+  };
+  it('after a reload keeps comments that arrived meanwhile, without repeating the others', async () => {
+    const r = await go([scan(true, row('cũ', true)), scan(true, row('LÊN XE')), scan(false), scan(true, row('cũ', true), row('LÊN XE', true), row('CHECK IN', true)), scan(true)], 120); await r.a.disconnect();
+    expect(r.got).toEqual(['LÊN XE', 'CHECK IN']);
+  });
+  it('a blank page is never reported as receiving and is reopened at most three times', async () => {
+    const r = await go([scan(true, row('x')), scan(false)], 900, 40); await r.a.disconnect();
+    expect(r.opens()).toBe(4); expect(r.st.at(-2)).toContain('sau 3 lần');
+  });
+  it('a quiet LIVE is not reopened, and connecting again while reading does not reload', async () => {
+    const q = await go([scan(true)], 200, 20); await q.a.disconnect(); expect(q.opens()).toBe(1);
+    const r = await go([scan(true, row('x')), scan(true)], 60); await r.a.connect('https://www.tiktok.com/@a/live'); expect(r.opens()).toBe(1); await r.a.disconnect();
+  });
   it('stops instead of guessing when layout changes', async () => {
     const a = new VisibleUiAdapter(port([{ rows: [], matched: 0, broken: 9, verify: false }]), () => sel, 2);
     const st: string[] = []; a.onStatus = (s) => st.push(s); await a.connect('https://www.tiktok.com/@a/live'); await wait(80); expect(st.at(-1)).toBe('PARSER_ERROR');

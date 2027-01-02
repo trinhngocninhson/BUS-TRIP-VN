@@ -8,10 +8,10 @@ import { VisibleUiAdapter } from '../TikTokConnector/src/adapters/visibleUi.ts';
 import { TikTokWindow } from './tiktokWindow.ts';
 import { Updater } from './updater.ts';
 
-/** Self-test: the chat reader against saved page layouts, in a hidden window without network. */
+/** Self-test: the chat reader against saved page layouts, in the real TikTok window without network. */
 async function chatReaderCheck(): Promise<string[]> {
-  const w = new BrowserWindow({ show: false, width: 480, height: 640, webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false } });
-  try { await w.loadURL('data:text/html,<body></body>'); return await checkChatReader(DEFAULT_SETTINGS.selectors, (js) => w.webContents.executeJavaScriptInIsolatedWorld(991, [{ code: js }])); } catch (e) { return [String(e)]; } finally { w.destroy(); }
+  const w = new TikTokWindow(log);
+  try { await w.open('data:text/html,<body></body>'); return await checkChatReader(DEFAULT_SETTINGS.selectors, (js) => w.scan(js)); } catch (e) { return [String(e)]; } finally { await w.close(); }
 }
 const arg = (n: string): string | undefined => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3), SMOKE = arg('smoke-test'), UPDATE_TEST = arg('update-test');
 if (arg('user-data')) app.setPath('userData', arg('user-data')!);
@@ -35,10 +35,10 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { gameWin?.show(); gameWin?.focus(); });
   void app.whenReady().then(async () => {
-    const dataDir = join(app.getPath('userData'), 'data'), tiktok = new TikTokWindow(), updater = new Updater(shutdown, log), adapter = new VisibleUiAdapter(tiktok, () => server!.engine.settings.selectors);
+    const dataDir = join(app.getPath('userData'), 'data'), tiktok = new TikTokWindow(log), updater = new Updater(shutdown, log), adapter = new VisibleUiAdapter(tiktok, () => server!.engine.settings.selectors);
     server = await startServer({ dataDir, webDir: join(__dirname, '../web'), port: 0, version: app.getVersion(), ports: { devMode: !app.isPackaged, connect: () => adapter.connect(server!.engine.settings.liveUrl), disconnect: () => adapter.disconnect(), update: (a) => updater.run(a), openFolder: async (k) => { const e = await shell.openPath(k === 'data' ? dataDir : join(dataDir, k)); if (e) throw new Error(e); } } });
     adapter.onEvent = (e) => { const c = server!.engine.connector; c.lastEventAt = Date.now(); c.received++; server!.ingest(e); };
-    adapter.onStatus = (state, detail) => { if (closing || !server) return; const g = server.engine; try { g.connector = { ...g.connector, adapter: state === 'DISCONNECTED' ? 'manual' : adapter.id, state, detail }; g.db.run('INSERT INTO connector_health(adapter,state,detail,created_at) VALUES(?,?,?,?)', adapter.id, state, detail, Date.now()); g.onChange(); } catch (e) { log(`connector status not saved: ${String(e)}`); } };
+    adapter.onStatus = (state, detail) => { if (closing || !server) return; log(`connector: ${state} ${detail}`); const g = server.engine; try { g.connector = { ...g.connector, adapter: state === 'DISCONNECTED' ? 'manual' : adapter.id, state, detail }; g.db.run('INSERT INTO connector_health(adapter,state,detail,created_at) VALUES(?,?,?,?)', adapter.id, state, detail, Date.now()); g.onChange(); } catch (e) { log(`connector status not saved: ${String(e)}`); } };
     updater.onState = (s) => { for (const w of [gameWin, adminWin]) if (w && !w.isDestroyed()) w.webContents.send('update-state', s); };
     ipcMain.on('open-admin', openAdmin); ipcMain.on('quit', () => app.quit()); ipcMain.on('fullscreen', () => gameWin?.setFullScreen(!gameWin.isFullScreen())); ipcMain.on('open-external', (_e, u: string) => { try { if (new URL(u).protocol === 'https:') void shell.openExternal(u); } catch { /* ignore */ } });
     ipcMain.handle('update', (_e, a: 'check' | 'download' | 'install') => updater.run(a)); ipcMain.handle('update-state', () => updater.state);

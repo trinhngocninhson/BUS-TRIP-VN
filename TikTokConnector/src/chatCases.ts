@@ -13,8 +13,8 @@ export const CHAT_CASES: [string, string, string][] = [
  ['text element', `<div data-e2e="chat-message"><div>${nm('An')}${bd('No. 1')}</div><div data-e2e="chat-message-text">LÊN XE</div></div>`, 'LÊN XE']];
 /** Reads every case with the real script in a real page; `run` evaluates a script there. Returns the cases read wrongly. */
 export async function checkChatReader(sel: Settings['selectors'], run: (js: string) => Promise<unknown>): Promise<string[]> {
-  const scan = scanScript(sel), page = (h: string): Promise<unknown> => run(`document.body.innerHTML = ${JSON.stringify(h)}; 0`), bad: string[] = [];
+  const scan = scanScript(sel), page = (h: string): Promise<unknown> => run(`document.body.innerHTML = ${JSON.stringify(h)}; 1`), bad: string[] = [];
   await page(stacked('An', [], 'x')); await run(scan); // the first scan only marks history
-  for (const [name, html, want] of CHAT_CASES) { await page(html); const r = (await run(scan)) as ScanResult, x = r.rows[0]; if (r.rows.length !== 1 || x?.text !== want || !/^(An|Dorm studio 32|Sống tích cực)$/.test(x.name)) bad.push(`${name}: ${x ? `${x.name} | ${x.text}` : 'không đọc được'}`); }
+  for (const [name, html, want] of CHAT_CASES) { await page(html); const r = (await run(scan)) as ScanResult, x = r.rows[0]; if (r.rows.length !== 1 || x?.old || x?.text !== want || !/^(An|Dorm studio 32|Sống tích cực)$/.test(x.name)) bad.push(`${name}: ${x ? `${x.name} | ${x.text}` : 'không đọc được'}`); }
   return bad;
 }
