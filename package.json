@@ -1,0 +1,86 @@
+{
+  "name": "bus-trip-vietnam-3d",
+  "productName": "BUS TRIP VIETNAM 3D",
+  "version": "1.2.4",
+  "description": "Game livestream du lịch Việt Nam 3D - Chùa Thạch Long",
+  "author": "BUS TRIP VIETNAM 3D",
+  "private": true,
+  "type": "module",
+  "main": "dist/desktop/main.cjs",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "node Scripts/build.mjs",
+    "dev:server": "npm run build && node dist/desktop/server.cjs",
+    "start": "npm run build && electron .",
+    "dist:win": "npm run build && electron-builder --win nsis --x64 --publish never"
+  },
+  "build": {
+    "appId": "vn.bustrip.vietnam3d",
+    "productName": "BUS TRIP VIETNAM 3D",
+    "directories": {
+      "output": "release",
+      "buildResources": "Assets"
+    },
+    "files": [
+      "dist/**/*",
+      "package.json",
+      "!node_modules/**/*"
+    ],
+    "asar": true,
+    "electronLanguages": [
+      "vi",
+      "en-US"
+    ],
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "Assets/icon.png"
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": "always",
+      "shortcutName": "BUS TRIP VIETNAM 3D",
+      "deleteAppDataOnUninstall": false,
+      "artifactName": "BusTripVietnam3D-Setup-${version}.${ext}"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "trinhngocninhson",
+        "repo": "BUS-TRIP-VN",
+        "releaseType": "release"
+      }
+    ]
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.188.0",
+    "@types/ws": "^8.18.2",
+    "@vitejs/plugin-react": "^6.4.0",
+    "electron": "^45.8.3",
+    "electron-builder": "^26.18.0",
+    "electron-updater": "^6.8.11",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "ws": "^8.23.4",
+    "zod": "^4.6.7"
+  }
+}

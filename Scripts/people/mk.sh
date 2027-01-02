@@ -1,0 +1,1 @@
+printf '%s\n' "$@" | xargs -P4 -I{} bash -c 'set -- {}; case $2 in p_*) f="pants.py $1 ${2#p_}";; d_*|v_*) f="dress.py $1 $2";; a_*) f="acc.py $1 $2";; *) f="tops.py $1 $2";; esac; v/bin/python $f 2>&1 | grep "saved\|Error\|line"'

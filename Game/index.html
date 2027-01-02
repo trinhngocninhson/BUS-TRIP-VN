@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="utf-8"><title>BUS TRIP VIETNAM 3D</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; connect-src 'self' ws://127.0.0.1:* ws://localhost:*">
+<link rel="stylesheet" href="./src/style.css"></head>
+<body>
+<canvas id="view"></canvas>
+<div id="hud">
+  <section id="h-trip"><b id="t-name"></b><span id="t-place"></span></section>
+  <section id="h-right"><canvas id="minimap" width="220" height="220"></canvas><div id="t-next"></div></section>
+  <section id="h-missions"></section>
+  <section id="h-chat"></section>
+  <section id="h-muster" hidden></section>
+  <section id="h-event"></section><section id="h-vote"></section><section id="h-board"></section>
+  <section id="h-stats"></section>
+  <div id="testmode" hidden>CHẾ ĐỘ THỬ · không phải LIVE</div><div id="toasts"></div><div id="big"></div><div id="prompt"></div><div id="dot"></div><div id="keys"></div>
+</div>
+<div id="photo" hidden><div class="frame"></div><div class="bar"><span id="ph-t"></span><span>1–4 đổi mẫu · Chuột trái chụp · C thoát</span></div></div>
+<div id="bigmap" hidden><canvas width="1100" height="700"></canvas></div>
+<div id="fade"><div class="load"><b>BUS TRIP VIETNAM 3D</b><p id="l-text">Đang khởi động…</p><div class="ind" id="l-ind"><i></i></div><small id="l-err"></small></div></div>
+<div id="menu" hidden><div class="panel">
+  <h1>BUS TRIP<br>VIETNAM 3D</h1><p id="m-sub">Cùng cả đoàn khám phá Việt Nam</p>
+  <button id="m-play" class="main">Vào xe</button><button id="m-new">Tạo chuyến mới</button><button id="m-admin">Mở bảng điều khiển (Admin)</button>
+  <div class="row"><label>Đồ họa <select id="m-q"><option value="AUTO">Tự động</option><option>LOW</option><option>MEDIUM</option><option>HIGH</option><option>ULTRA</option></select></label><label>Âm lượng <input id="m-vol" type="range" min="0" max="1" step="0.05"></label></div>
+  <div class="upd"><span id="u-text"></span><button id="u-btn">Kiểm tra cập nhật</button><progress id="u-bar" max="100" value="0" hidden></progress></div>
+  <details><summary>Phím điều khiển</summary><p>W A S D đi · Chuột nhìn · Shift chạy · E tương tác · T micro · G tập hợp check-in · F đèn pin · C đổi camera · M bản đồ · Tab nhiệm vụ · H còi xe · F11 toàn màn hình · Esc menu</p></details>
+  <button id="m-quit" class="quiet">Thoát</button><small id="m-ver"></small></div></div>
+<script type="module" src="./src/main.ts"></script></body></html>

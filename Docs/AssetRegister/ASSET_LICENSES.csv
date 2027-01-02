@@ -1,0 +1,9 @@
+asset,type,source,license,note
+Toàn bộ mô hình 3D (xe, người, chùa, cây, địa hình),procedural,Tự dựng bằng code trong Game/src,Thuộc dự án,Không dùng tài sản bên ngoài
+Kết cấu (gạch, đá, cỏ, nhựa đường...),procedural canvas,Game/src/world/materials.ts,Thuộc dự án,
+Âm thanh,WebAudio synth,Game/src/core/audio.ts,Thuộc dự án,Không dùng file âm thanh
+Biểu tượng ứng dụng,procedural,Scripts/make-icon.py,Thuộc dự án,
+Three.js,thư viện,npm three,MIT,
+React,thư viện,npm react,MIT,
+Electron / electron-updater,thư viện,npm,MIT,
+Phông chữ,hệ thống,Segoe UI / font máy,Theo hệ điều hành,Không đóng gói phông chữ
