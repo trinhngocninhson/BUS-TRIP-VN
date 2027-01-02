@@ -34,6 +34,12 @@ jobs:
           if (!$exe) { Get-ChildItem "$env:LOCALAPPDATA/Programs" -Recurse -Filter *.exe | Select -First 10 FullName; throw 'Installed exe not found' }
           Write-Host "Installed: $exe"
           New-Item -ItemType Directory -Force test-output | Out-Null
+          # Short test first: TikTok window, chat reader and a clean exit.
+          $c = Start-Process $exe -ArgumentList "--chat-test=$PWD/test-output/chat.json","--user-data=$PWD/test-output/chat-profile" -PassThru
+          $done = $c.WaitForExit(120000)
+          Get-Content test-output/chat-profile/app.log, test-output/chat.json -ErrorAction SilentlyContinue
+          if (!$done) { $c.Kill($true); throw 'Chat test did not exit' }
+          if ($c.ExitCode -ne 0) { throw "Chat test failed: exit $($c.ExitCode)" }
           $p = Start-Process $exe -ArgumentList "--smoke-test=$PWD/test-output/smoke.json","--user-data=$PWD/test-output/profile" -PassThru
           if (!$p.WaitForExit(1500000)) { $p.Kill(); Get-Content test-output/profile/app.log -ErrorAction SilentlyContinue; throw 'Self-test timed out' }
           Get-Content test-output/profile/app.log -ErrorAction SilentlyContinue

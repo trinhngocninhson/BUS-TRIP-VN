@@ -13,7 +13,7 @@ async function chatReaderCheck(): Promise<string[]> {
   const w = new TikTokWindow(log);
   try { await w.open('data:text/html,<body></body>'); return await checkChatReader(DEFAULT_SETTINGS.selectors, (js) => w.scan(js)); } catch (e) { return [String(e)]; } finally { await w.close(); }
 }
-const arg = (n: string): string | undefined => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3), SMOKE = arg('smoke-test'), UPDATE_TEST = arg('update-test');
+const arg = (n: string): string | undefined => process.argv.find((a) => a.startsWith(`--${n}=`))?.slice(n.length + 3), SMOKE = arg('smoke-test'), UPDATE_TEST = arg('update-test'), CHAT_TEST = arg('chat-test');
 if (arg('user-data')) app.setPath('userData', arg('user-data')!);
 if (SMOKE) { app.commandLine.appendSwitch('enable-unsafe-swiftshader'); app.commandLine.appendSwitch('disable-background-timer-throttling'); app.commandLine.appendSwitch('disable-renderer-backgrounding'); app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion'); }
 app.commandLine.appendSwitch('force_high_performance_gpu'); app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
@@ -29,7 +29,7 @@ function make(kind: 'Game' | 'Admin'): BrowserWindow {
   void w.loadURL(`${origin}/${kind}/index.html?token=${server!.token}${game && SMOKE ? '&smoke=1' : ''}`); return w;
 }
 const openAdmin = (): void => { if (adminWin && !adminWin.isDestroyed()) { adminWin.show(); adminWin.focus(); return; } adminWin = make('Admin'); adminWin.on('closed', () => { adminWin = null; }); };
-async function shutdown(): Promise<void> { if (closing) return; closing = true; try { server?.engine.db.backup('auto'); await Promise.race([server?.close(), new Promise((r) => setTimeout(r, 10e3))]); } catch (e) { log(String(e)); } }
+async function shutdown(): Promise<void> { if (closing) return; closing = true; log('shutdown: sao lưu'); try { server?.engine.db.backup('auto'); log('shutdown: đóng máy chủ'); await Promise.race([server?.close(), new Promise((r) => setTimeout(r, 10e3))]); } catch (e) { log(String(e)); } log('shutdown: xong'); }
 
 if (!app.requestSingleInstanceLock()) app.quit();
 else {
@@ -47,6 +47,7 @@ else {
       const note = (m: string): void => appendFileSync(UPDATE_TEST, `${app.getVersion()} ${m}\n`); const st = (): string => updater.state.state; note('running'); await updater.run('check'); note(JSON.stringify(updater.state)); if (st() === 'available') { await updater.run('download'); note(st()); if (st() === 'ready') { note('installing'); await updater.installForTest(); return; } } app.quit(); return;
     }
     gameWin = make('Game'); gameWin.on('closed', () => { gameWin = null; app.quit(); });
+    if (CHAT_TEST) { const bad = await chatReaderCheck(); log(`chat-test: ${bad.length ? bad.join('; ') : 'đạt'}`); writeFileSync(CHAT_TEST, JSON.stringify(bad)); await shutdown(); app.exit(bad.length ? 1 : 0); return; }
     if (SMOKE) { const r = await Promise.race([server.smoke, new Promise((res) => setTimeout(() => res({ checks: { timeout: false } }), 20 * 60e3))]) as { checks: Record<string, boolean>; notes?: string[] }; const chat = await chatReaderCheck(); r.checks.chatReader = !chat.length; (r.notes ??= []).push(...chat.map((x) => `chat: ${x}`)); writeFileSync(SMOKE, JSON.stringify({ version: app.getVersion(), platform: process.platform, ...r }, null, 2)); await shutdown(); app.exit(Object.values(r.checks).every(Boolean) ? 0 : 1); return; }
     setTimeout(() => { void updater.run('check').catch(() => {}); }, 6000);
   }).catch((e: unknown) => { log(String(e)); if (!SMOKE) dialog.showErrorBox('Không khởi động được BUS TRIP VIETNAM 3D', e instanceof Error ? e.message : String(e)); app.exit(1); });
