@@ -1,5 +1,11 @@
 # Thay đổi
 
+## 1.2.3 – 02/01/2027
+- **Sửa lỗi bình luận LÊN XE trên TikTok LIVE không được nhận** khi người xem có huy hiệu cạnh tên (ví dụ "No. 1").
+  - Nguyên nhân: game đọc dính cả huy hiệu, thành "No. 1 LÊN XE", nên không hiểu lệnh. Mọi lệnh khác của người đó cũng bị.
+  - Nay game chỉ lấy phần bình luận nằm dưới dòng tên, nên huy hiệu hạng, cấp độ, hội fan không còn lẫn vào.
+- Bài tự kiểm tra trước khi phát hành có thêm bước đọc thử các kiểu bình luận này.
+
 ## 1.2.2 – 01/01/2027
 - **Bà Nà Hills làm lại**:
   - Cầu vàng có hai bàn tay đá khổng lồ nâng cầu, ngón tay vươn cao hơn lan can, đá loang rêu. Trụ cầu thép xanh, tay đỡ mạ vàng.

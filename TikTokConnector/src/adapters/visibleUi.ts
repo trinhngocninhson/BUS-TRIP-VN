@@ -17,15 +17,20 @@ export function scanScript(sel: Settings['selectors']): string {
     const out = { rows: [], matched: 0, broken: 0, verify: !!document.querySelector('[class*="captcha" i],[id*="captcha" i]') };
     // A selector list is tried in the order written (querySelector would return whichever element comes first in the page).
     const pick = (row, list) => { for (const s of list.split(/,(?![^\\[]*\\])/)) { const e = row.querySelector(s.trim()); if (e) return e; } return null; };
-    // Text of an element with a space between separate pieces (badges, name and message are separate nodes on TikTok).
-    const words = (e) => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), out = []; let x; while ((x = w.nextNode())) { const v = x.nodeValue.trim(); if (v) out.push(v); } return out.join(' ').replace(/\\s+/g, ' ').trim(); };
-    const BADGE = /^(Host|Chủ phòng|Người tổ chức|Moderator|Mod|Quản trị viên|Người kiểm duyệt|Top \\d+)\\s+/i;
+    // Pieces of text in an element; badges, name and message are separate nodes on TikTok.
+    const nodes = (e) => { const w = document.createTreeWalker(e, NodeFilter.SHOW_TEXT), out = []; let x; while ((x = w.nextNode())) if (x.nodeValue.trim()) out.push(x); return out; };
+    const join = (l) => l.map((x) => x.nodeValue.trim()).join(' ').replace(/\\s+/g, ' ').trim(), words = (e) => join(nodes(e));
+    const box = (x) => { const g = document.createRange(); g.selectNodeContents(x); return g.getBoundingClientRect(); };
+    const block = (x) => { let e = x.parentElement; while (e && /^(inline|contents)/.test(getComputedStyle(e).display)) e = e.parentElement; return e; };
+    // The message without the sender's name and badges (rank "No. 1", fan club, level…): these share the name's line, the message is a block of its own below it.
+    const message = (n, t) => { const all = nodes(t).filter((x) => !n.contains(x)), line = box(n), own = line.height ? all.filter((x) => { const b = block(x); return b && !b.contains(n) && box(x).top >= line.bottom - 3; }) : []; return { text: join(own.length ? own : all), sure: own.length > 0 }; };
+    const BADGE = /^(Host|Chủ phòng|Người tổ chức|Moderator|Mod|Quản trị viên|Người kiểm duyệt|(?:Top|No\\.?|N[ºo°]\\.?|Hạng|Lv\\.?|Level|Cấp) ?\\d+|#\\d+)\\s+/i;
     for (const row of document.querySelectorAll(${JSON.stringify(sel.row)})) {
       const n = pick(row, ${JSON.stringify(sel.name)}), t = pick(row, ${JSON.stringify(sel.text)});
       if (!n || !t) { out.broken++; continue; }
       out.matched++;
-      const name = words(n); let text = t.contains(n) ? words(t).replace(name, ' ').trim() : words(t);
-      for (let i = 0; i < 4 && BADGE.test(text + ' '); i++) text = (text + ' ').replace(BADGE, '').trim();
+      const name = words(n); let { text, sure } = message(n, t);
+      for (let i = 0; i < 4 && !sure && BADGE.test(text + ' '); i++) text = (text + ' ').replace(BADGE, '').trim();
       const href = row.querySelector('a[href*="/@"]')?.getAttribute('href') ?? '', handle = (href.match(/\\/@([\\w.]{2,24})/) ?? [])[1] ?? null, key = name + '\\n' + text;
       if (S.map.get(row) === key) continue;
       S.map.set(row, key);
